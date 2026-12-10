@@ -1,0 +1,6 @@
+{
+  "name": "MATERIALIQ",
+  "description": "Industrial Material Traceability, Verification and Warehouse Management System prototype for automotive manufacturing receiving and supplier dispatch operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

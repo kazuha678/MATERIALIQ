@@ -1,0 +1,6 @@
+{
+  "summary": "Comprehensive source-level audit of /flutter_app/ across all 9 requested areas, strict 5-tier feature completion matrix with exact file paths, and a prioritized 4-week single-developer MVP roadmap (Android-first, camera + manual QR scanner, offline Drift with isolated Firebase and SAP boundaries).",
+  "updatedAt": "2026-12-05T14:15:38.035994395Z",
+  "requestFeedback": true,
+  "userFacing": true
+}

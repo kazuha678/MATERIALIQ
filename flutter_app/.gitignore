@@ -1,0 +1,77 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
+migrate_working_dir/
+
+# IntelliJ / Android Studio
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# VS Code
+.vscode/
+
+# Flutter & Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# Drift / build_runner generated files (regenerate via dart run build_runner build)
+
+
+# Android platform build artifacts
+android/.gradle/
+android/captures/
+android/local.properties
+android/**/GeneratedPluginRegistrant.java
+android/**/GeneratedPluginRegistrant.kt
+
+# iOS / macOS platform build artifacts
+ios/Flutter/.last_build_id
+ios/Flutter/Generated.xcconfig
+ios/Flutter/ephemeral/
+ios/Flutter/flutter_export_environment.sh
+ios/Pods/
+ios/.symlinks/
+ios/**/GeneratedPluginRegistrant.*
+
+# Environment / local secrets (never commit production configs)
+.env
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+# Root React / TypeScript project
+node_modules/
+dist/
+
+# Local databases and backups
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.bak
+
+# Environment files
+.env.*
+!.env.example
+
+# Windows temporary files
+Thumbs.db
+# Local diagnostic reports
+analysis.txt
+analyze_report.txt
+build_log.txt
