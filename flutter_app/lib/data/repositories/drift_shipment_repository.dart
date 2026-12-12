@@ -92,10 +92,8 @@ VehicleArrivalRecord _mapVehicleArrival(VehicleArrivalRow r) {
 }
 
 class DriftShipmentRepository implements ShipmentRepository {
-  DriftShipmentRepository(
-    this._db, {
-    TatTelemetryGateway? tatGateway,
-  }) : _tatGateway = tatGateway ?? MockTatTelemetryGateway();
+  DriftShipmentRepository(this._db, {TatTelemetryGateway? tatGateway})
+    : _tatGateway = tatGateway ?? MockTatTelemetryGateway();
 
   final AppDatabase _db;
   final TatTelemetryGateway _tatGateway;
@@ -181,8 +179,9 @@ class DriftShipmentRepository implements ShipmentRepository {
     RoleSecurityGuard.assertSupplierOwnership(actor, shipment.supplierId);
 
     return _db.transaction(() async {
-      final poRow =
-          await _db.purchaseOrderDao.getPurchaseOrderById(shipment.poId);
+      final poRow = await _db.purchaseOrderDao.getPurchaseOrderById(
+        shipment.poId,
+      );
       if (poRow == null) {
         throw const DomainValidationException([
           'Referenced purchase order does not exist.',
@@ -201,15 +200,17 @@ class DriftShipmentRepository implements ShipmentRepository {
         ]);
       }
 
-      final dupRef =
-          await _db.shipmentDao.getShipmentByRef(shipment.shipmentRef.trim());
+      final dupRef = await _db.shipmentDao.getShipmentByRef(
+        shipment.shipmentRef.trim(),
+      );
       if (dupRef != null) {
         throw DomainValidationException([
           'Duplicate shipment reference ${shipment.shipmentRef.trim()} is not allowed.',
         ]);
       }
-      final dupQr =
-          await _db.shipmentDao.getShipmentByQrCode(shipment.qrIdentifier.trim());
+      final dupQr = await _db.shipmentDao.getShipmentByQrCode(
+        shipment.qrIdentifier.trim(),
+      );
       if (dupQr != null) {
         throw DomainValidationException([
           'Duplicate QR identifier ${shipment.qrIdentifier.trim()} is already assigned.',
@@ -356,7 +357,10 @@ class DriftShipmentRepository implements ShipmentRepository {
 
       final saved = await _db.shipmentDao.getShipmentById(shipment.id);
       final cps = await _db.shipmentDao.getCheckpointsForShipment(shipment.id);
-      return _mapShipment(saved!, checkpoints: cps.map(_mapCheckpoint).toList());
+      return _mapShipment(
+        saved!,
+        checkpoints: cps.map(_mapCheckpoint).toList(),
+      );
     });
   }
 
@@ -429,9 +433,10 @@ class DriftShipmentRepository implements ShipmentRepository {
           stage: nextStage.name,
           occurredAt: now,
           actorName: actor.name,
-          note: note.trim().isEmpty
-              ? 'Stage updated to ${nextStage.label}'
-              : note.trim(),
+          note:
+              note.trim().isEmpty
+                  ? 'Stage updated to ${nextStage.label}'
+                  : note.trim(),
         ),
       );
 
@@ -610,7 +615,8 @@ class DriftShipmentRepository implements ShipmentRepository {
           payloadJson: jsonEncode({
             'shipmentId': shipmentId,
             'reason': reason.trim(),
-            'newExpectedDeliveryDate': newExpectedDeliveryDate.toIso8601String(),
+            'newExpectedDeliveryDate':
+                newExpectedDeliveryDate.toIso8601String(),
           }),
           baseVersion: Value(row.version),
           createdAt: now,
@@ -709,8 +715,8 @@ class DriftShipmentRepository implements ShipmentRepository {
 
       assertValidStageTransition(currentStage, ShipmentStage.arrived);
 
-      final existingArrival =
-          await _db.shipmentDao.getVehicleArrivalByShipmentId(shipmentId);
+      final existingArrival = await _db.shipmentDao
+          .getVehicleArrivalByShipmentId(shipmentId);
       if (existingArrival != null) {
         throw DomainValidationException([
           'Dock arrival has already been recorded for shipment ${row.shipmentRef}.',
@@ -843,15 +849,21 @@ class DriftShipmentRepository implements ShipmentRepository {
     String? notes,
   }) async {
     RoleSecurityGuard.assertEmployee(actor, 'update vehicle TAT timestamps');
-    RoleSecurityGuard.assertPermission(
-      actor,
-      (p) => p.canRecordArrival || p.canSubmitInspection,
-      'update vehicle TAT timestamps',
-    );
+
+    final hasVerificationStart = verificationStartedAt != null;
+    final hasVerificationCompletion = verificationCompletedAt != null;
+    final hasGateExit = gateExitAt != null;
+
+    if (!hasVerificationStart && !hasVerificationCompletion && !hasGateExit) {
+      throw const DomainValidationException([
+        'At least one TAT timestamp must be provided.',
+      ]);
+    }
 
     final updatedRecord = await _db.transaction(() async {
-      final existing =
-          await _db.shipmentDao.getVehicleArrivalByShipmentId(shipmentId);
+      final existing = await _db.shipmentDao.getVehicleArrivalByShipmentId(
+        shipmentId,
+      );
       if (existing == null) {
         throw const DomainValidationException([
           'Vehicle arrival record not found for shipment.',
@@ -873,13 +885,37 @@ class DriftShipmentRepository implements ShipmentRepository {
       if (!check.valid) {
         throw DomainValidationException(check.errors);
       }
+      if (hasVerificationStart) {
+        RoleSecurityGuard.assertPermission(
+          actor,
+          (p) => p.canSubmitInspection,
+          'record verification start',
+        );
+      }
 
-      final tatMinutes = nextExit != null
-          ? calculateVehicleTatMinutes(
-              gateInAt: existing.gateInAt,
-              gateExitAt: nextExit,
-            )
-          : existing.turnaroundMinutes;
+      if (hasVerificationCompletion) {
+        RoleSecurityGuard.assertPermission(
+          actor,
+          (p) => p.canSubmitInspection,
+          'record verification completion',
+        );
+      }
+
+      if (hasGateExit) {
+        RoleSecurityGuard.assertPermission(
+          actor,
+          (p) => p.canRecordArrival || p.canSubmitInspection,
+          'record vehicle gate-out',
+        );
+      }
+
+      final tatMinutes =
+          nextExit != null
+              ? calculateVehicleTatMinutes(
+                gateInAt: existing.gateInAt,
+                gateExitAt: nextExit,
+              )
+              : existing.turnaroundMinutes;
 
       final now = DateTime.now().toUtc();
       final enqueued = await _db.syncOutboxDao.enqueueOperation(
@@ -933,14 +969,16 @@ class DriftShipmentRepository implements ShipmentRepository {
           entityType: 'VehicleArrival',
           entityId: existing.id,
           entityRef: existing.vehicleNumber,
-          details: tatMinutes != null
-              ? 'Updated TAT for ${existing.vehicleNumber}: $tatMinutes mins.'
-              : 'Updated verification timestamps for ${existing.vehicleNumber}.',
+          details:
+              tatMinutes != null
+                  ? 'Updated TAT for ${existing.vehicleNumber}: $tatMinutes mins.'
+                  : 'Updated verification timestamps for ${existing.vehicleNumber}.',
         ),
       );
 
-      final updated =
-          await _db.shipmentDao.getVehicleArrivalByShipmentId(shipmentId);
+      final updated = await _db.shipmentDao.getVehicleArrivalByShipmentId(
+        shipmentId,
+      );
       return _mapVehicleArrival(updated!);
     });
 
