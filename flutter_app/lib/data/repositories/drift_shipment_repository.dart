@@ -464,6 +464,112 @@ class DriftShipmentRepository implements ShipmentRepository {
   }
 
   @override
+  Future<Shipment> recordShipmentCheckpoint({
+    required UserProfile actor,
+    required String eventId,
+    required String shipmentId,
+    required String note,
+  }) async {
+    RoleSecurityGuard.assertPermission(
+      actor,
+      (p) =>
+          p.canRecordArrival ||
+          p.canSubmitInspection ||
+          p.canSubmitSupplierDispatch ||
+          p.canManageSuppliers,
+      'record shipment checkpoint',
+    );
+
+    if (note.trim().isEmpty) {
+      throw const DomainValidationException(['Checkpoint note is required.']);
+    }
+
+    return _db.transaction(() async {
+      final row = await _db.shipmentDao.getShipmentById(shipmentId);
+      if (row == null) {
+        throw const DomainValidationException(['Shipment not found.']);
+      }
+      RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
+
+      final currentStage = ShipmentStage.fromKey(row.stage);
+      if (currentStage == ShipmentStage.closed) {
+        throw const DomainValidationException([
+          'Cannot record a checkpoint on a closed shipment.',
+        ]);
+      }
+
+      final now = DateTime.now().toUtc();
+      final enqueued = await _db.syncOutboxDao.enqueueOperation(
+        SyncOutboxTableCompanion.insert(
+          eventId: eventId,
+          aggregateType: 'shipment',
+          aggregateId: shipmentId,
+          operationType: 'record_shipment_checkpoint',
+          payloadJson: jsonEncode({
+            'shipmentId': shipmentId,
+            'stage': currentStage.name,
+            'note': note.trim(),
+            'occurredAt': now.toIso8601String(),
+          }),
+          baseVersion: Value(row.version),
+          createdAt: now,
+        ),
+      );
+      if (!enqueued) {
+        throw DuplicateEventException(
+          'Duplicate checkpoint blocked for eventId $eventId.',
+        );
+      }
+
+      await _db.shipmentDao.updateShipment(
+        shipmentId,
+        ShipmentsTableCompanion(
+          version: Value(row.version + 1),
+          updatedAt: Value(now),
+          syncStatus: Value(SyncStatus.pendingUpdate.key),
+        ),
+      );
+
+      await _db.shipmentDao.insertCheckpoint(
+        ShipmentCheckpointsTableCompanion.insert(
+          eventId: '${eventId}_CHK',
+          shipmentId: shipmentId,
+          supplierId: row.supplierId,
+          stage: currentStage.name,
+          occurredAt: now,
+          actorName: actor.name,
+          note: note.trim(),
+        ),
+      );
+
+      await _db.masterDataDao.insertAuditEvent(
+        AuditEventsTableCompanion.insert(
+          id: IdGenerator.prefixedId('AUD'),
+          eventId: IdGenerator.newEventId(),
+          occurredAt: now,
+          actorUid: actor.id,
+          actorName: actor.name,
+          actorRole: actor.role.storageKey,
+          facilityId: row.facilityId,
+          supplierId: Value(row.supplierId),
+          action: 'RECORD_SHIPMENT_CHECKPOINT',
+          entityType: 'Shipment',
+          entityId: row.id,
+          entityRef: row.shipmentRef,
+          details: 'Recorded checkpoint for ${row.shipmentRef}: ${note.trim()}',
+        ),
+      );
+
+      final updated = await _db.shipmentDao.getShipmentById(shipmentId);
+      final cps = await _db.shipmentDao.getCheckpointsForShipment(shipmentId);
+      return _mapShipment(
+        updated!,
+        checkpoints: cps.map(_mapCheckpoint).toList(),
+      );
+    });
+  }
+
+  @override
   Future<Shipment> reportShipmentDelay({
     required UserProfile actor,
     required String eventId,

@@ -13,6 +13,8 @@ import '../features/inspections/presentation/inspections_queue_screen.dart';
 import '../features/scan/presentation/barcode_scan_screen.dart';
 import '../features/scan/presentation/scan_entity_detail_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/shipments/presentation/shipment_detail_screen.dart';
+import '../features/shipments/presentation/shipments_dashboard_screen.dart';
 import 'route_paths.dart';
 
 /// Pure redirect evaluation so router RBAC boundaries are independently unit-tested.
@@ -100,11 +102,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: RoutePaths.shipments,
-            builder: (_, __) => const Phase1FoundationScreen(
-              title: 'Shipments & Dock Arrival',
-              subtitle:
-                  '11-stage shipment checkpoint lifecycle, transport metadata, and dock bay arrival intake.',
-              plannedStageLabel: 'Stage 2 Operational Target',
+            builder: (_, __) => const ShipmentsDashboardScreen(),
+          ),
+          GoRoute(
+            path: '${RoutePaths.shipments}/:id',
+            builder: (_, state) => ShipmentDetailScreen(
+              shipmentId: state.pathParameters['id']!,
             ),
           ),
           GoRoute(

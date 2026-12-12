@@ -201,6 +201,18 @@ final shipmentsStreamProvider = StreamProvider<List<Shipment>>((ref) {
   return ref.watch(shipmentRepositoryProvider).watchShipments(actor);
 });
 
+final shipmentByIdStreamProvider =
+    StreamProvider.family<Shipment?, String>((ref, shipmentId) {
+  final actor = ref.watch(sessionControllerProvider);
+  return ref
+      .watch(shipmentRepositoryProvider)
+      .watchShipments(actor)
+      .map(
+        (shipments) =>
+            shipments.where((s) => s.id == shipmentId).firstOrNull,
+      );
+});
+
 final vehicleArrivalsStreamProvider =
     StreamProvider<List<VehicleArrivalRecord>>((ref) {
   final actor = ref.watch(sessionControllerProvider);

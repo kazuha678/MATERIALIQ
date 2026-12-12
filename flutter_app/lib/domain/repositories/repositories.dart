@@ -47,6 +47,12 @@ abstract interface class ShipmentRepository {
     required String podNote,
     DateTime? arrivalTime,
   });
+  Future<Shipment> recordShipmentCheckpoint({
+    required UserProfile actor,
+    required String eventId,
+    required String shipmentId,
+    required String note,
+  });
   Stream<List<VehicleArrivalRecord>> watchVehicleArrivals(UserProfile actor);
   Future<VehicleArrivalRecord?> getVehicleArrivalByShipmentId(
     UserProfile actor,

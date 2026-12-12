@@ -8,6 +8,7 @@ class RoutePaths {
   // Employee routes
   static const String employeeHome = '/home';
   static const String shipments = '/shipments';
+  static String shipmentDetail(String id) => '$shipments/$id';
   static const String scan = '/scan';
   static const String scanResult = '/scan/result';
   static const String inspections = '/inspections';
@@ -32,6 +33,9 @@ class RoutePaths {
       path == supplierHome || path.startsWith('$supplierHome/');
 
   static EmployeeModuleId? employeeModuleForPath(String path) {
+    if (path == shipments || path.startsWith('$shipments/')) {
+      return EmployeeModuleId.shipments;
+    }
     if (path == scan || path.startsWith('$scan/')) {
       return EmployeeModuleId.scan;
     }
@@ -40,7 +44,6 @@ class RoutePaths {
     }
     return switch (path) {
       employeeHome => EmployeeModuleId.home,
-      shipments => EmployeeModuleId.shipments,
       scan => EmployeeModuleId.scan,
       inspections => EmployeeModuleId.inspections,
       more => EmployeeModuleId.more,
