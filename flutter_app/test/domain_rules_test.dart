@@ -272,6 +272,7 @@ void main() {
         acceptedQuantity: 40,
         rejectedQuantity: 0,
         rejectionReason: '',
+        specificationCompliant: true,
       );
 
       expect(res.valid, isFalse);
@@ -289,6 +290,7 @@ void main() {
         acceptedQuantity: 35,
         rejectedQuantity: 0,
         rejectionReason: '',
+        specificationCompliant: true,
       );
 
       expect(res.valid, isFalse);
@@ -306,6 +308,7 @@ void main() {
         acceptedQuantity: 54,
         rejectedQuantity: 6,
         rejectionReason: '   ',
+        specificationCompliant: true,
       );
       expect(missingReason.valid, isFalse);
 
@@ -318,9 +321,104 @@ void main() {
         acceptedQuantity: 54,
         rejectedQuantity: 6,
         rejectionReason: '6 units corroded due to torn VCI liner.',
+        specificationCompliant: true,
       );
       expect(validPartial.valid, isTrue);
     });
+
+    test(
+      'rejects received quantity above expected or dispatched quantity and allows within-bound quantities',
+      () {
+        final overExpected = validateInspectionSubmission(
+          checklist: buildChecklist(),
+          packagingCondition: PackagingCondition.intact,
+          decision: InspectionDecision.partiallyAccepted,
+          expectedQuantity: 40,
+          dispatchedQuantity: 40,
+          receivedQuantity: 42,
+          acceptedQuantity: 40,
+          rejectedQuantity: 2,
+          rejectionReason: '2 extra units arrived with the consignment.',
+          specificationCompliant: true,
+        );
+        expect(overExpected.valid, isFalse);
+        expect(
+          overExpected.errors,
+          contains(contains('cannot exceed expected quantity')),
+        );
+
+        final overDispatched = validateInspectionSubmission(
+          checklist: buildChecklist(),
+          packagingCondition: PackagingCondition.intact,
+          decision: InspectionDecision.partiallyAccepted,
+          expectedQuantity: 40,
+          dispatchedQuantity: 30,
+          receivedQuantity: 32,
+          acceptedQuantity: 30,
+          rejectedQuantity: 2,
+          rejectionReason: '2 extra units arrived with the consignment.',
+          specificationCompliant: true,
+        );
+        expect(overDispatched.valid, isFalse);
+        expect(
+          overDispatched.errors,
+          contains(contains('cannot exceed dispatched quantity')),
+        );
+
+        final withinBounds = validateInspectionSubmission(
+          checklist: buildChecklist(),
+          packagingCondition: PackagingCondition.intact,
+          decision: InspectionDecision.accepted,
+          expectedQuantity: 40,
+          dispatchedQuantity: 40,
+          receivedQuantity: 40,
+          acceptedQuantity: 40,
+          rejectedQuantity: 0,
+          rejectionReason: '',
+          specificationCompliant: true,
+        );
+        expect(withinBounds.valid, isTrue);
+        expect(withinBounds.errors, isEmpty);
+      },
+    );
+
+    test(
+      'blocks full acceptance unless material specifications are compliant but preserves partial acceptance',
+      () {
+        final nonCompliantAccept = validateInspectionSubmission(
+          checklist: buildChecklist(),
+          packagingCondition: PackagingCondition.intact,
+          decision: InspectionDecision.accepted,
+          expectedQuantity: 40,
+          dispatchedQuantity: 40,
+          receivedQuantity: 40,
+          acceptedQuantity: 40,
+          rejectedQuantity: 0,
+          rejectionReason: '',
+          specificationCompliant: false,
+        );
+        expect(nonCompliantAccept.valid, isFalse);
+        expect(
+          nonCompliantAccept.errors,
+          contains(contains('specifications are not compliant')),
+        );
+
+        final nonCompliantPartial = validateInspectionSubmission(
+          checklist: buildChecklist(),
+          packagingCondition: PackagingCondition.minorWear,
+          decision: InspectionDecision.partiallyAccepted,
+          expectedQuantity: 40,
+          dispatchedQuantity: 40,
+          receivedQuantity: 40,
+          acceptedQuantity: 36,
+          rejectedQuantity: 4,
+          rejectionReason: '4 units outside dimensional tolerance.',
+          specificationCompliant: false,
+        );
+        expect(nonCompliantPartial.valid, isTrue);
+        expect(nonCompliantPartial.errors, isEmpty);
+      },
+    );
   });
 
   group('6. Rejected Stock Segregation & Allocations', () {

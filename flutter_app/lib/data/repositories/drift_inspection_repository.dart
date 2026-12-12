@@ -376,25 +376,27 @@ class DriftInspectionRepository implements InspectionRepository {
         );
       }
 
+      final shipRow = await _db.shipmentDao.getShipmentById(row.shipmentId);
+      if (shipRow == null) {
+        throw const DomainValidationException(['Linked shipment not found.']);
+      }
+
       final check = validateInspectionSubmission(
         checklist: checklist,
         packagingCondition: packagingCondition,
         decision: decision,
         expectedQuantity: row.expectedQuantity,
+        dispatchedQuantity: shipRow.dispatchedQuantity,
         receivedQuantity: receivedQuantity,
         acceptedQuantity: acceptedQuantity,
         rejectedQuantity: rejectedQuantity,
         rejectionReason: rejectionReason,
+        specificationCompliant: specificationCompliant,
         packingStandardCompliant: packingStandardCompliant,
         packingAbnormalities: packingAbnormalities,
       );
       if (!check.valid) {
         throw DomainValidationException(check.errors);
-      }
-
-      final shipRow = await _db.shipmentDao.getShipmentById(row.shipmentId);
-      if (shipRow == null) {
-        throw const DomainValidationException(['Linked shipment not found.']);
       }
 
       final nextShipmentStage = switch (decision) {

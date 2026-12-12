@@ -376,5 +376,95 @@ void main() {
         expect(rejected.decision, equals(InspectionDecision.rejected));
       },
     );
+
+    test(
+      'blocks over-receipt and acceptance without specification compliance while preserving partial acceptance',
+      () async {
+        final qc = userFor(UserRole.qualityInspector);
+
+        final seeded = await inspectionRepo.getInspectionById(
+          qc,
+          'INS-2026-0415',
+        );
+        expect(seeded, isNotNull);
+        expect(seeded!.expectedQuantity, equals(18));
+
+        // Received quantity exceeds both expected and dispatched quantity (18).
+        await expectLater(
+          inspectionRepo.submitInspection(
+            actor: qc,
+            eventId: 'EVT-5B-OVER-RECEIPT',
+            inspectionId: seeded.id,
+            receivedQuantity: 20,
+            acceptedQuantity: 20,
+            rejectedQuantity: 0,
+            packagingCondition: PackagingCondition.intact,
+            physicalDamageObserved: false,
+            specificationCompliant: true,
+            decision: InspectionDecision.accepted,
+            rejectionReason: '',
+            checklist: passAll(seeded.checklist),
+          ),
+          throwsA(isA<DomainValidationException>()),
+        );
+
+        // Full acceptance is blocked when specifications are not compliant.
+        await expectLater(
+          inspectionRepo.submitInspection(
+            actor: qc,
+            eventId: 'EVT-5B-SPEC-FAIL',
+            inspectionId: seeded.id,
+            receivedQuantity: 18,
+            acceptedQuantity: 18,
+            rejectedQuantity: 0,
+            packagingCondition: PackagingCondition.intact,
+            physicalDamageObserved: false,
+            specificationCompliant: false,
+            decision: InspectionDecision.accepted,
+            rejectionReason: '',
+            checklist: passAll(seeded.checklist),
+          ),
+          throwsA(isA<DomainValidationException>()),
+        );
+
+        // Failed submissions roll back completely: still pending, no writes.
+        final afterFailures = await inspectionRepo.getInspectionById(
+          qc,
+          seeded.id,
+        );
+        expect(afterFailures!.decision, equals(InspectionDecision.pending));
+        expect(afterFailures.receivedQuantity, equals(18));
+        expect(afterFailures.acceptedQuantity, equals(18));
+        expect(afterFailures.rejectedQuantity, equals(0));
+        expect(await inspectionRepo.watchQuarantineRecords(qc).first, isEmpty);
+
+        final queuedAfterFailures =
+            await db.syncOutboxDao.getQueuedOperations();
+        final failedEventIds =
+            queuedAfterFailures.map((e) => e.eventId).toList();
+        expect(failedEventIds, isNot(contains('EVT-5B-OVER-RECEIPT')));
+        expect(failedEventIds, isNot(contains('EVT-5B-SPEC-FAIL')));
+
+        // Partial acceptance remains valid even when specifications are not met.
+        final partial = await inspectionRepo.submitInspection(
+          actor: qc,
+          eventId: 'EVT-5B-SPEC-PARTIAL',
+          inspectionId: seeded.id,
+          receivedQuantity: 18,
+          acceptedQuantity: 15,
+          rejectedQuantity: 3,
+          packagingCondition: PackagingCondition.minorWear,
+          physicalDamageObserved: true,
+          specificationCompliant: false,
+          decision: InspectionDecision.partiallyAccepted,
+          rejectionReason: '3 housings outside dimensional tolerance.',
+          checklist: passAll(seeded.checklist),
+          packingStandardCompliant: true,
+        );
+        expect(partial.decision, equals(InspectionDecision.partiallyAccepted));
+        expect(partial.acceptedQuantity, equals(15));
+        expect(partial.rejectedQuantity, equals(3));
+      },
+    );
   });
 }

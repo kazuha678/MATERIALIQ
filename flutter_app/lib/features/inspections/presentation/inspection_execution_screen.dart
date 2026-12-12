@@ -69,7 +69,10 @@ class _InspectionExecutionScreenState
     _rejectionReasonCtrl.text = record.rejectionReason;
   }
 
-  Future<void> _submit(InspectionRecord record) async {
+  Future<void> _submit(
+    InspectionRecord record, {
+    int? dispatchedQuantity,
+  }) async {
     if (_isSubmitting) return;
     final received = int.tryParse(_receivedCtrl.text.trim()) ?? -1;
     final accepted = int.tryParse(_acceptedCtrl.text.trim()) ?? -1;
@@ -80,10 +83,12 @@ class _InspectionExecutionScreenState
       packagingCondition: _packagingCondition,
       decision: _decision,
       expectedQuantity: record.expectedQuantity,
+      dispatchedQuantity: dispatchedQuantity,
       receivedQuantity: received,
       acceptedQuantity: accepted,
       rejectedQuantity: rejected,
       rejectionReason: _rejectionReasonCtrl.text,
+      specificationCompliant: _specificationCompliant,
       packingStandardCompliant: _packingStandardCompliant,
       packingAbnormalities: _abnormalitiesCtrl.text,
     );
@@ -566,6 +571,18 @@ class _InspectionExecutionScreenState
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text(
+                        'Material specifications verified compliant',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                      value: _specificationCompliant,
+                      onChanged: isEditable
+                          ? (v) =>
+                              setState(() => _specificationCompliant = v)
+                          : null,
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
                         'Actual packing matches approved standard',
                         style: TextStyle(fontSize: 13),
                       ),
@@ -675,7 +692,12 @@ class _InspectionExecutionScreenState
             if (isEditable) ...[
               const SizedBox(height: 12),
               ElevatedButton.icon(
-                onPressed: _isSubmitting ? null : () => _submit(record),
+                onPressed: _isSubmitting
+                    ? null
+                    : () => _submit(
+                          record,
+                          dispatchedQuantity: shipment?.dispatchedQuantity,
+                        ),
                 icon: const Icon(Icons.check_circle_outline),
                 label: Text(
                   _isSubmitting ? 'Submitting...' : 'Submit Inspection',

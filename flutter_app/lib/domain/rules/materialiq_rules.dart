@@ -288,10 +288,12 @@ ValidationResult validateInspectionSubmission({
   required PackagingCondition packagingCondition,
   required InspectionDecision decision,
   required int expectedQuantity,
+  int? dispatchedQuantity,
   required int receivedQuantity,
   required int acceptedQuantity,
   required int rejectedQuantity,
   required String rejectionReason,
+  required bool specificationCompliant,
   bool packingStandardCompliant = true,
   String packingAbnormalities = '',
 }) {
@@ -334,6 +336,18 @@ ValidationResult validateInspectionSubmission({
     );
   }
 
+  if (receivedQuantity > expectedQuantity) {
+    errors.add(
+      'Received quantity ($receivedQuantity) cannot exceed expected quantity ($expectedQuantity).',
+    );
+  }
+
+  if (dispatchedQuantity != null && receivedQuantity > dispatchedQuantity) {
+    errors.add(
+      'Received quantity ($receivedQuantity) cannot exceed dispatched quantity ($dispatchedQuantity).',
+    );
+  }
+
   if (decision == InspectionDecision.accepted) {
     final failedMandatory = checklist.any(
       (item) => item.mandatory && item.status == ChecklistStatus.fail,
@@ -348,6 +362,11 @@ ValidationResult validateInspectionSubmission({
     }
     if (acceptedQuantity <= 0) {
       errors.add('Accepted quantity must be greater than 0.');
+    }
+    if (!specificationCompliant) {
+      errors.add(
+        'Cannot mark full Acceptance when material specifications are not compliant.',
+      );
     }
   }
 
