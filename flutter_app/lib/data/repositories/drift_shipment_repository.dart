@@ -126,21 +126,26 @@ class DriftShipmentRepository implements ShipmentRepository {
 
   @override
   Stream<List<Shipment>> watchShipments(UserProfile actor) {
-    final scopedSupplierId =
-        actor.role == UserRole.supplier ? (actor.supplierId ?? '') : null;
+    final isSupplier = actor.role == UserRole.supplier;
 
     return _db.shipmentDao
-        .watchShipments(scopedSupplierId: scopedSupplierId)
+        .watchShipments(
+          scopedSupplierId: isSupplier ? (actor.supplierId ?? '') : null,
+          facilityId: isSupplier ? null : actor.facilityId,
+        )
         .asyncMap(_attachCheckpoints);
   }
 
   @override
   Stream<List<Shipment>> watchShipmentsForPo(UserProfile actor, String poId) {
-    final scopedSupplierId =
-        actor.role == UserRole.supplier ? (actor.supplierId ?? '') : null;
+    final isSupplier = actor.role == UserRole.supplier;
 
     return _db.shipmentDao
-        .watchShipments(scopedSupplierId: scopedSupplierId, poId: poId)
+        .watchShipments(
+          scopedSupplierId: isSupplier ? (actor.supplierId ?? '') : null,
+          facilityId: isSupplier ? null : actor.facilityId,
+          poId: poId,
+        )
         .asyncMap(_attachCheckpoints);
   }
 
@@ -149,18 +154,42 @@ class DriftShipmentRepository implements ShipmentRepository {
     UserProfile actor,
     String shipmentId,
   ) async {
-    final row = await _db.shipmentDao.getShipmentById(shipmentId);
-    if (row == null) return null;
-    RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
+    final isSupplier = actor.role == UserRole.supplier;
+    final row = await _db.shipmentDao.getShipmentById(
+      shipmentId,
+      scopedSupplierId: isSupplier ? (actor.supplierId ?? '') : null,
+      facilityId: isSupplier ? null : actor.facilityId,
+    );
+    if (row == null) {
+      if (isSupplier) {
+        final unscopedRow = await _db.shipmentDao.getShipmentById(shipmentId);
+        if (unscopedRow != null) {
+          RoleSecurityGuard.assertSupplierOwnership(actor, unscopedRow.supplierId);
+        }
+      }
+      return null;
+    }
     final cps = await _db.shipmentDao.getCheckpointsForShipment(row.id);
     return _mapShipment(row, checkpoints: cps.map(_mapCheckpoint).toList());
   }
 
   @override
   Future<Shipment?> lookupByQrCode(UserProfile actor, String qrCode) async {
-    final row = await _db.shipmentDao.getShipmentByQrCode(qrCode.trim());
-    if (row == null) return null;
-    RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
+    final isSupplier = actor.role == UserRole.supplier;
+    final row = await _db.shipmentDao.getShipmentByQrCode(
+      qrCode.trim(),
+      scopedSupplierId: isSupplier ? (actor.supplierId ?? '') : null,
+      facilityId: isSupplier ? null : actor.facilityId,
+    );
+    if (row == null) {
+      if (isSupplier) {
+        final unscopedRow = await _db.shipmentDao.getShipmentByQrCode(qrCode.trim());
+        if (unscopedRow != null) {
+          RoleSecurityGuard.assertSupplierOwnership(actor, unscopedRow.supplierId);
+        }
+      }
+      return null;
+    }
     final cps = await _db.shipmentDao.getCheckpointsForShipment(row.id);
     return _mapShipment(row, checkpoints: cps.map(_mapCheckpoint).toList());
   }
@@ -179,8 +208,11 @@ class DriftShipmentRepository implements ShipmentRepository {
     RoleSecurityGuard.assertSupplierOwnership(actor, shipment.supplierId);
 
     return _db.transaction(() async {
+      final isSupplier = actor.role == UserRole.supplier;
       final poRow = await _db.purchaseOrderDao.getPurchaseOrderById(
         shipment.poId,
+        scopedSupplierId: isSupplier ? actor.supplierId ?? '' : null,
+        facilityId: isSupplier ? null : actor.facilityId,
       );
       if (poRow == null) {
         throw const DomainValidationException([
@@ -327,13 +359,20 @@ class DriftShipmentRepository implements ShipmentRepository {
           poDomain.status,
           PurchaseOrderStatus.dispatched,
         );
-        await _db.purchaseOrderDao.updatePurchaseOrderStatus(
-          id: poRow.id,
-          status: PurchaseOrderStatus.dispatched.name,
-          nextVersion: poRow.version + 1,
-          updatedAt: now,
-          syncStatus: SyncStatus.pendingUpdate.key,
-        );
+        final updatedCount = await _db.purchaseOrderDao
+            .updatePurchaseOrderStatus(
+              id: poRow.id,
+              facilityId: poRow.facilityId,
+              status: PurchaseOrderStatus.dispatched.name,
+              nextVersion: poRow.version + 1,
+              updatedAt: now,
+              syncStatus: SyncStatus.pendingUpdate.key,
+            );
+        if (updatedCount != 1) {
+          throw const DomainValidationException([
+            'Purchase order not found in your facility.',
+          ]);
+        }
       }
 
       await _db.masterDataDao.insertAuditEvent(
@@ -355,7 +394,10 @@ class DriftShipmentRepository implements ShipmentRepository {
         ),
       );
 
-      final saved = await _db.shipmentDao.getShipmentById(shipment.id);
+      final saved = await _db.shipmentDao.getShipmentById(
+        shipment.id,
+        facilityId: shipment.facilityId,
+      );
       final cps = await _db.shipmentDao.getCheckpointsForShipment(shipment.id);
       return _mapShipment(
         saved!,
@@ -383,11 +425,17 @@ class DriftShipmentRepository implements ShipmentRepository {
     );
 
     return _db.transaction(() async {
-      final row = await _db.shipmentDao.getShipmentById(shipmentId);
+      final isSupplier = actor.role == UserRole.supplier;
+      final row = await _db.shipmentDao.getShipmentById(
+        shipmentId,
+        scopedSupplierId: isSupplier ? actor.supplierId ?? '' : null,
+        facilityId: isSupplier ? null : actor.facilityId,
+      );
       if (row == null) {
-        throw const DomainValidationException(['Shipment not found.']);
+        throw const DomainValidationException([
+          'Shipment not found in your facility.',
+        ]);
       }
-      RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
 
       final currentStage = ShipmentStage.fromKey(row.stage);
       assertValidStageTransition(currentStage, nextStage);
@@ -415,15 +463,21 @@ class DriftShipmentRepository implements ShipmentRepository {
         );
       }
 
-      await _db.shipmentDao.updateShipment(
+      final updatedCount = await _db.shipmentDao.updateShipment(
         shipmentId,
-        ShipmentsTableCompanion(
+        facilityId: row.facilityId,
+        companion: ShipmentsTableCompanion(
           stage: Value(nextStage.name),
           version: Value(row.version + 1),
           updatedAt: Value(now),
           syncStatus: Value(SyncStatus.pendingUpdate.key),
         ),
       );
+      if (updatedCount != 1) {
+        throw const DomainValidationException([
+          'Shipment could not be updated in your facility.',
+        ]);
+      }
 
       await _db.shipmentDao.insertCheckpoint(
         ShipmentCheckpointsTableCompanion.insert(
@@ -459,7 +513,10 @@ class DriftShipmentRepository implements ShipmentRepository {
         ),
       );
 
-      final updated = await _db.shipmentDao.getShipmentById(shipmentId);
+      final updated = await _db.shipmentDao.getShipmentById(
+        shipmentId,
+        facilityId: row.facilityId,
+      );
       final cps = await _db.shipmentDao.getCheckpointsForShipment(shipmentId);
       return _mapShipment(
         updated!,
@@ -490,11 +547,17 @@ class DriftShipmentRepository implements ShipmentRepository {
     }
 
     return _db.transaction(() async {
-      final row = await _db.shipmentDao.getShipmentById(shipmentId);
+      final isSupplier = actor.role == UserRole.supplier;
+      final row = await _db.shipmentDao.getShipmentById(
+        shipmentId,
+        scopedSupplierId: isSupplier ? actor.supplierId ?? '' : null,
+        facilityId: isSupplier ? null : actor.facilityId,
+      );
       if (row == null) {
-        throw const DomainValidationException(['Shipment not found.']);
+        throw const DomainValidationException([
+          'Shipment not found in your facility.',
+        ]);
       }
-      RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
 
       final currentStage = ShipmentStage.fromKey(row.stage);
       if (currentStage == ShipmentStage.closed) {
@@ -526,14 +589,20 @@ class DriftShipmentRepository implements ShipmentRepository {
         );
       }
 
-      await _db.shipmentDao.updateShipment(
+      final updatedCount = await _db.shipmentDao.updateShipment(
         shipmentId,
-        ShipmentsTableCompanion(
+        facilityId: row.facilityId,
+        companion: ShipmentsTableCompanion(
           version: Value(row.version + 1),
           updatedAt: Value(now),
           syncStatus: Value(SyncStatus.pendingUpdate.key),
         ),
       );
+      if (updatedCount != 1) {
+        throw const DomainValidationException([
+          'Shipment could not be updated in your facility.',
+        ]);
+      }
 
       await _db.shipmentDao.insertCheckpoint(
         ShipmentCheckpointsTableCompanion.insert(
@@ -565,7 +634,10 @@ class DriftShipmentRepository implements ShipmentRepository {
         ),
       );
 
-      final updated = await _db.shipmentDao.getShipmentById(shipmentId);
+      final updated = await _db.shipmentDao.getShipmentById(
+        shipmentId,
+        facilityId: row.facilityId,
+      );
       final cps = await _db.shipmentDao.getCheckpointsForShipment(shipmentId);
       return _mapShipment(
         updated!,
@@ -593,11 +665,17 @@ class DriftShipmentRepository implements ShipmentRepository {
     }
 
     return _db.transaction(() async {
-      final row = await _db.shipmentDao.getShipmentById(shipmentId);
+      final isSupplier = actor.role == UserRole.supplier;
+      final row = await _db.shipmentDao.getShipmentById(
+        shipmentId,
+        scopedSupplierId: isSupplier ? actor.supplierId ?? '' : null,
+        facilityId: isSupplier ? null : actor.facilityId,
+      );
       if (row == null) {
-        throw const DomainValidationException(['Shipment not found.']);
+        throw const DomainValidationException([
+          'Shipment not found in your facility.',
+        ]);
       }
-      RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
 
       if (newExpectedDeliveryDate.isBefore(row.dispatchDate)) {
         throw const DomainValidationException([
@@ -628,9 +706,10 @@ class DriftShipmentRepository implements ShipmentRepository {
         );
       }
 
-      await _db.shipmentDao.updateShipment(
+      final updatedCount = await _db.shipmentDao.updateShipment(
         shipmentId,
-        ShipmentsTableCompanion(
+        facilityId: row.facilityId,
+        companion: ShipmentsTableCompanion(
           isDelayed: const Value(true),
           delayReason: Value(reason.trim()),
           expectedDeliveryDate: Value(newExpectedDeliveryDate),
@@ -639,6 +718,11 @@ class DriftShipmentRepository implements ShipmentRepository {
           syncStatus: Value(SyncStatus.pendingUpdate.key),
         ),
       );
+      if (updatedCount != 1) {
+        throw const DomainValidationException([
+          'Shipment could not be updated in your facility.',
+        ]);
+      }
 
       await _db.shipmentDao.insertCheckpoint(
         ShipmentCheckpointsTableCompanion.insert(
@@ -671,7 +755,10 @@ class DriftShipmentRepository implements ShipmentRepository {
         ),
       );
 
-      final updated = await _db.shipmentDao.getShipmentById(shipmentId);
+      final updated = await _db.shipmentDao.getShipmentById(
+        shipmentId,
+        facilityId: row.facilityId,
+      );
       final cps = await _db.shipmentDao.getCheckpointsForShipment(shipmentId);
       return _mapShipment(
         updated!,
@@ -696,9 +783,14 @@ class DriftShipmentRepository implements ShipmentRepository {
     );
 
     await _db.transaction(() async {
-      final row = await _db.shipmentDao.getShipmentById(shipmentId);
+      final row = await _db.shipmentDao.getShipmentById(
+        shipmentId,
+        facilityId: actor.facilityId,
+      );
       if (row == null) {
-        throw const DomainValidationException(['Shipment not found.']);
+        throw const DomainValidationException([
+          'Shipment not found in your facility.',
+        ]);
       }
 
       final currentStage = ShipmentStage.fromKey(row.stage);
@@ -716,7 +808,10 @@ class DriftShipmentRepository implements ShipmentRepository {
       assertValidStageTransition(currentStage, ShipmentStage.arrived);
 
       final existingArrival = await _db.shipmentDao
-          .getVehicleArrivalByShipmentId(shipmentId);
+          .getVehicleArrivalByShipmentId(
+            shipmentId,
+            facilityId: row.facilityId,
+          );
       if (existingArrival != null) {
         throw DomainValidationException([
           'Dock arrival has already been recorded for shipment ${row.shipmentRef}.',
@@ -749,9 +844,10 @@ class DriftShipmentRepository implements ShipmentRepository {
       final arrivalId = IdGenerator.prefixedId('ARR');
       final now = DateTime.now().toUtc();
 
-      await _db.shipmentDao.updateShipment(
+      final updatedCount = await _db.shipmentDao.updateShipment(
         shipmentId,
-        ShipmentsTableCompanion(
+        facilityId: row.facilityId,
+        companion: ShipmentsTableCompanion(
           stage: Value(ShipmentStage.arrived.name),
           actualArrivalDate: Value(effectiveArrival),
           dockBay: Value(dockBay.trim()),
@@ -762,6 +858,11 @@ class DriftShipmentRepository implements ShipmentRepository {
           syncStatus: Value(SyncStatus.pendingUpdate.key),
         ),
       );
+      if (updatedCount != 1) {
+        throw const DomainValidationException([
+          'Shipment could not be updated in your facility.',
+        ]);
+      }
 
       await _db.shipmentDao.insertCheckpoint(
         ShipmentCheckpointsTableCompanion.insert(
@@ -818,12 +919,15 @@ class DriftShipmentRepository implements ShipmentRepository {
   }
 
   @override
+  @override
   Stream<List<VehicleArrivalRecord>> watchVehicleArrivals(UserProfile actor) {
-    final scopedSupplierId =
-        actor.role == UserRole.supplier ? (actor.supplierId ?? '') : null;
+    final isSupplier = actor.role == UserRole.supplier;
 
     return _db.shipmentDao
-        .watchVehicleArrivals(scopedSupplierId: scopedSupplierId)
+        .watchVehicleArrivals(
+          scopedSupplierId: isSupplier ? (actor.supplierId ?? '') : null,
+          facilityId: isSupplier ? null : actor.facilityId,
+        )
         .map((rows) => rows.map(_mapVehicleArrival).toList());
   }
 
@@ -832,9 +936,17 @@ class DriftShipmentRepository implements ShipmentRepository {
     UserProfile actor,
     String shipmentId,
   ) async {
-    final row = await _db.shipmentDao.getVehicleArrivalByShipmentId(shipmentId);
+    final isSupplier = actor.role == UserRole.supplier;
+    final row = await _db.shipmentDao.getVehicleArrivalByShipmentId(
+      shipmentId,
+      facilityId: isSupplier ? null : actor.facilityId,
+    );
     if (row == null) return null;
-    RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
+
+    if (isSupplier) {
+      RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
+    }
+
     return _mapVehicleArrival(row);
   }
 
@@ -863,10 +975,11 @@ class DriftShipmentRepository implements ShipmentRepository {
     final updatedRecord = await _db.transaction(() async {
       final existing = await _db.shipmentDao.getVehicleArrivalByShipmentId(
         shipmentId,
+        facilityId: actor.facilityId,
       );
       if (existing == null) {
         throw const DomainValidationException([
-          'Vehicle arrival record not found for shipment.',
+          'Vehicle arrival record not found in your facility.',
         ]);
       }
 
@@ -941,9 +1054,10 @@ class DriftShipmentRepository implements ShipmentRepository {
         );
       }
 
-      await _db.shipmentDao.updateVehicleArrival(
+      final updatedCount = await _db.shipmentDao.updateVehicleArrival(
         existing.id,
-        VehicleArrivalsTableCompanion(
+        facilityId: actor.facilityId,
+        companion: VehicleArrivalsTableCompanion(
           verificationStartedAt: Value(nextStart),
           verificationCompletedAt: Value(nextCompleted),
           gateExitAt: Value(nextExit),
@@ -954,6 +1068,11 @@ class DriftShipmentRepository implements ShipmentRepository {
           syncStatus: Value(SyncStatus.pendingUpdate.key),
         ),
       );
+      if (updatedCount != 1) {
+        throw const DomainValidationException([
+          'Vehicle arrival record could not be updated in your facility.',
+        ]);
+      }
 
       await _db.masterDataDao.insertAuditEvent(
         AuditEventsTableCompanion.insert(
@@ -978,8 +1097,14 @@ class DriftShipmentRepository implements ShipmentRepository {
 
       final updated = await _db.shipmentDao.getVehicleArrivalByShipmentId(
         shipmentId,
+        facilityId: actor.facilityId,
       );
-      return _mapVehicleArrival(updated!);
+      if (updated == null) {
+        throw const DomainValidationException([
+          'Updated vehicle arrival record not found in your facility.',
+        ]);
+      }
+      return _mapVehicleArrival(updated);
     });
 
     if (updatedRecord.gateExitAt != null &&

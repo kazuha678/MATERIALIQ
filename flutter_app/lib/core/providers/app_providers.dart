@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:drift/drift.dart';
+import '../../data/repositories/drift_warehouse_repository.dart';
 import '../../data/repositories/drift_barcode_lookup_repository.dart';
 import '../../data/repositories/drift_inspection_repository.dart';
 import '../../data/repositories/drift_po_packing_repositories.dart';
@@ -14,6 +15,7 @@ import '../../services/demo/demo_inspection_generator.dart';
 import '../../services/evidence/local_evidence_picker.dart';
 import '../../services/remote/erp_tat_gateways.dart';
 import '../../services/remote/notification_dispatch_gateway.dart';
+import '../../services/remote/outbox_dispatcher.dart';
 import '../../services/remote/remote_sync_gateway.dart';
 import '../../services/scanner/barcode_scanner_service.dart';
 import '../../services/scanner/mobile_scanner_barcode_service.dart';
@@ -40,15 +42,25 @@ final tatTelemetryGatewayProvider = Provider<TatTelemetryGateway>((ref) {
 
 final notificationDispatchGatewayProvider =
     Provider<NotificationDispatchGateway>((ref) {
-  return MockNotificationDispatchGateway();
+      return MockNotificationDispatchGateway();
+    });
+
+final outboxDispatcherProvider = Provider<OutboxDispatcher>((ref) {
+  return OutboxDispatcher(
+    database: ref.watch(appDatabaseProvider),
+    remoteGateway: ref.watch(remoteSyncGatewayProvider),
+    tatGateway: ref.watch(tatTelemetryGatewayProvider),
+    notificationGateway: ref.watch(notificationDispatchGatewayProvider),
+  );
 });
 
 final localEvidencePickerProvider = Provider<LocalEvidencePicker>((ref) {
-  return ManualMetadataEvidencePicker();
+  return DeviceLocalEvidencePicker();
 });
 
-final demoInspectionGeneratorProvider =
-    Provider<DemoInspectionGenerator>((ref) {
+final demoInspectionGeneratorProvider = Provider<DemoInspectionGenerator>((
+  ref,
+) {
   return DemoInspectionGenerator(ref.watch(appDatabaseProvider));
 });
 
@@ -58,8 +70,9 @@ final barcodeScannerServiceProvider = Provider<BarcodeScannerService>((ref) {
   return service;
 });
 
-final stockMovementLedgerGuardProvider =
-    Provider<StockMovementLedgerGuard>((ref) {
+final stockMovementLedgerGuardProvider = Provider<StockMovementLedgerGuard>((
+  ref,
+) {
   return StockMovementLedgerGuard();
 });
 
@@ -78,15 +91,41 @@ final auditRepositoryProvider = Provider<AuditRepository>((ref) {
 });
 
 final warehouseRepositoryProvider = Provider<WarehouseRepository>((ref) {
-  return MockWarehouseRepository(ref.watch(stockMovementLedgerGuardProvider));
+  return DriftWarehouseRepository(ref.watch(appDatabaseProvider));
+});
+final inventoryLotsStreamProvider = StreamProvider<List<InventoryLot>>((ref) {
+  final actor = ref.watch(sessionControllerProvider);
+  final perms = getRolePermissions(actor.role);
+
+  if (!perms.canViewInternalWarehouse) {
+    return Stream.value(const []);
+  }
+
+  return ref.watch(warehouseRepositoryProvider).watchInventoryLots(actor);
 });
 
-final packingStandardsRepositoryProvider =
-    Provider<PackingStandardsRepository>((ref) {
-  return DriftPackingStandardsRepository(ref.watch(appDatabaseProvider));
+final warehouseMovementsStreamProvider = StreamProvider<List<StockMovement>>((
+  ref,
+) {
+  final actor = ref.watch(sessionControllerProvider);
+  final perms = getRolePermissions(actor.role);
+
+  if (!perms.canViewInternalWarehouse) {
+    return Stream.value(const []);
+  }
+
+  return ref.watch(warehouseRepositoryProvider).watchStockMovements(actor);
 });
 
-final purchaseOrderRepositoryProvider = Provider<PurchaseOrderRepository>((ref) {
+final packingStandardsRepositoryProvider = Provider<PackingStandardsRepository>(
+  (ref) {
+    return DriftPackingStandardsRepository(ref.watch(appDatabaseProvider));
+  },
+);
+
+final purchaseOrderRepositoryProvider = Provider<PurchaseOrderRepository>((
+  ref,
+) {
   return DriftPurchaseOrderRepository(ref.watch(appDatabaseProvider));
 });
 
@@ -97,7 +136,9 @@ final shipmentRepositoryProvider = Provider<ShipmentRepository>((ref) {
   );
 });
 
-final barcodeLookupRepositoryProvider = Provider<BarcodeLookupRepository>((ref) {
+final barcodeLookupRepositoryProvider = Provider<BarcodeLookupRepository>((
+  ref,
+) {
   return DriftBarcodeLookupRepository(ref.watch(appDatabaseProvider));
 });
 
@@ -144,8 +185,9 @@ final materialsStreamProvider = StreamProvider<List<MaterialItem>>((ref) {
   return ref.watch(masterDataRepositoryProvider).watchMaterials(actor);
 });
 
-final storageLocationsStreamProvider =
-    StreamProvider<List<WarehouseLocation>>((ref) {
+final storageLocationsStreamProvider = StreamProvider<List<WarehouseLocation>>((
+  ref,
+) {
   final actor = ref.watch(sessionControllerProvider);
   final perms = getRolePermissions(actor.role);
   if (!perms.canViewInternalWarehouse) {
@@ -169,29 +211,36 @@ final pendingOutboxCountProvider = StreamProvider<int>((ref) {
     return Stream.value(0);
   }
   final db = ref.watch(appDatabaseProvider);
-  return db.syncOutboxDao
-      .watchPendingOperations()
-      .map((rows) => rows.length);
+  return db.syncOutboxDao.watchPendingOperations().map((rows) => rows.length);
+});
+final emailDeliveriesStreamProvider = StreamProvider<List<TypedResult>>((ref) {
+  final actor = ref.watch(sessionControllerProvider);
+  if (actor.role == UserRole.supplier) {
+    return Stream.value(const []);
+  }
+  final db = ref.watch(appDatabaseProvider);
+  return db.syncOutboxDao.watchEmailDeliveries(
+    scopedFacilityId: actor.facilityId,
+  );
 });
 
 final packingInstructionsStreamProvider =
     StreamProvider<List<PackingInstruction>>((ref) {
-  final actor = ref.watch(sessionControllerProvider);
-  return ref
-      .watch(packingStandardsRepositoryProvider)
-      .watchPackingInstructions(actor);
-});
+      final actor = ref.watch(sessionControllerProvider);
+      return ref
+          .watch(packingStandardsRepositoryProvider)
+          .watchPackingInstructions(actor);
+    });
 
 final packingAcknowledgementsStreamProvider =
     StreamProvider<List<PackingAcknowledgement>>((ref) {
-  final actor = ref.watch(sessionControllerProvider);
-  return ref
-      .watch(packingStandardsRepositoryProvider)
-      .watchAcknowledgements(actor);
-});
+      final actor = ref.watch(sessionControllerProvider);
+      return ref
+          .watch(packingStandardsRepositoryProvider)
+          .watchAcknowledgements(actor);
+    });
 
-final purchaseOrdersStreamProvider =
-    StreamProvider<List<PurchaseOrder>>((ref) {
+final purchaseOrdersStreamProvider = StreamProvider<List<PurchaseOrder>>((ref) {
   final actor = ref.watch(sessionControllerProvider);
   return ref.watch(purchaseOrderRepositoryProvider).watchPurchaseOrders(actor);
 });
@@ -201,26 +250,26 @@ final shipmentsStreamProvider = StreamProvider<List<Shipment>>((ref) {
   return ref.watch(shipmentRepositoryProvider).watchShipments(actor);
 });
 
-final shipmentByIdStreamProvider =
-    StreamProvider.family<Shipment?, String>((ref, shipmentId) {
+final shipmentByIdStreamProvider = StreamProvider.family<Shipment?, String>((
+  ref,
+  shipmentId,
+) {
   final actor = ref.watch(sessionControllerProvider);
   return ref
       .watch(shipmentRepositoryProvider)
       .watchShipments(actor)
       .map(
-        (shipments) =>
-            shipments.where((s) => s.id == shipmentId).firstOrNull,
+        (shipments) => shipments.where((s) => s.id == shipmentId).firstOrNull,
       );
 });
 
 final vehicleArrivalsStreamProvider =
     StreamProvider<List<VehicleArrivalRecord>>((ref) {
-  final actor = ref.watch(sessionControllerProvider);
-  return ref.watch(shipmentRepositoryProvider).watchVehicleArrivals(actor);
-});
+      final actor = ref.watch(sessionControllerProvider);
+      return ref.watch(shipmentRepositoryProvider).watchVehicleArrivals(actor);
+    });
 
-final recentScansStreamProvider =
-    StreamProvider<List<ScanHistoryEntry>>((ref) {
+final recentScansStreamProvider = StreamProvider<List<ScanHistoryEntry>>((ref) {
   final actor = ref.watch(sessionControllerProvider);
   return ref.watch(barcodeLookupRepositoryProvider).watchRecentScans(actor);
 });
@@ -230,8 +279,9 @@ final inspectionsStreamProvider = StreamProvider<List<InspectionRecord>>((ref) {
   return ref.watch(inspectionRepositoryProvider).watchInspections(actor);
 });
 
-final quarantineRecordsStreamProvider =
-    StreamProvider<List<QuarantineRecord>>((ref) {
+final quarantineRecordsStreamProvider = StreamProvider<List<QuarantineRecord>>((
+  ref,
+) {
   final actor = ref.watch(sessionControllerProvider);
   final perms = getRolePermissions(actor.role);
   if (!perms.canViewInternalQuarantine) {

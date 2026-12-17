@@ -63,27 +63,52 @@ class InspectionDao extends DatabaseAccessor<AppDatabase>
     return query.watch();
   }
 
+  Stream<List<InspectionRecordRow>> watchInspectionsForFacility({
+    required String facilityId,
+  }) {
+    final query =
+        select(inspectionRecordsTable)
+          ..where((t) => t.facilityId.equals(facilityId))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    return query.watch();
+  }
+
+  Stream<List<QuarantineRecordRow>> watchQuarantineForFacility({
+    required String facilityId,
+  }) {
+    final query =
+        select(quarantineRecordsTable)
+          ..where((t) => t.facilityId.equals(facilityId))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    return query.watch();
+  }
+
   Future<InspectionRecordRow?> getInspectionById(String id) {
-    return (select(inspectionRecordsTable)..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    return (select(inspectionRecordsTable)
+      ..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 
   Future<InspectionRecordRow?> getInspectionByShipmentId(String shipmentId) {
     return (select(inspectionRecordsTable)
-          ..where((t) => t.shipmentId.equals(shipmentId)))
-        .getSingleOrNull();
+      ..where((t) => t.shipmentId.equals(shipmentId))).getSingleOrNull();
   }
 
   Future<void> insertInspection(InspectionRecordsTableCompanion entry) {
     return into(inspectionRecordsTable).insert(entry);
   }
 
-  Future<int> updateInspection(
-    String id,
-    InspectionRecordsTableCompanion companion,
-  ) {
-    return (update(inspectionRecordsTable)..where((t) => t.id.equals(id)))
-        .write(companion);
+  Future<int> updateInspection({
+    required String id,
+    required String facilityId,
+    required int expectedVersion,
+    required InspectionRecordsTableCompanion companion,
+  }) {
+    return (update(inspectionRecordsTable)..where(
+      (t) =>
+          t.id.equals(id) &
+          t.facilityId.equals(facilityId) &
+          t.version.equals(expectedVersion),
+    )).write(companion);
   }
 
   Future<List<InspectionEvidenceRow>> getEvidenceForInspection(
@@ -120,13 +145,14 @@ class InspectionDao extends DatabaseAccessor<AppDatabase>
 
   Future<int> updateQuarantineDisposition({
     required String id,
+    required String facilityId,
     required String dispositionStatus,
     required String quarantineZoneCode,
     required int nextVersion,
     required String syncStatus,
   }) {
-    return (update(quarantineRecordsTable)..where((t) => t.id.equals(id)))
-        .write(
+    return (update(quarantineRecordsTable)
+      ..where((t) => t.id.equals(id) & t.facilityId.equals(facilityId))).write(
       QuarantineRecordsTableCompanion(
         dispositionStatus: Value(dispositionStatus),
         quarantineZoneCode: Value(quarantineZoneCode),

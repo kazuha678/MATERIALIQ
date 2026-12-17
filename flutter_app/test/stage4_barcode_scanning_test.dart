@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:materialiq/app.dart';
@@ -25,12 +25,12 @@ class _FakeBarcodeScannerService implements BarcodeScannerService {
 
   @override
   List<BarcodeFormatType> get supportedFormats => const [
-        BarcodeFormatType.code128,
-        BarcodeFormatType.code39,
-        BarcodeFormatType.ean13,
-        BarcodeFormatType.upcA,
-        BarcodeFormatType.qr,
-      ];
+    BarcodeFormatType.code128,
+    BarcodeFormatType.code39,
+    BarcodeFormatType.ean13,
+    BarcodeFormatType.upcA,
+    BarcodeFormatType.qr,
+  ];
 
   @override
   Stream<ScannedBarcodeEvent> get detections => _controller.stream;
@@ -105,60 +105,57 @@ void main() {
       await db.close();
     });
 
-    test(
-      'validates Code 128, Code 39, EAN-13, UPC-A, and QR formats',
-      () {
-        expect(
-          validateBarcodeFormat(
-            rawValue: 'QR-SHP-0898-MAT104',
-            format: BarcodeFormatType.qr,
-          ).valid,
-          isTrue,
-        );
-        expect(
-          validateBarcodeFormat(
-            rawValue: 'AL-PT-4402',
-            format: BarcodeFormatType.code128,
-          ).valid,
-          isTrue,
-        );
-        expect(
-          validateBarcodeFormat(
-            rawValue: 'SHP-2026-0894',
-            format: BarcodeFormatType.code39,
-          ).valid,
-          isTrue,
-        );
-        expect(
-          validateBarcodeFormat(
-            rawValue: '8901234567890',
-            format: BarcodeFormatType.ean13,
-          ).valid,
-          isTrue,
-        );
-        expect(
-          validateBarcodeFormat(
-            rawValue: '12345',
-            format: BarcodeFormatType.ean13,
-          ).valid,
-          isFalse,
-        );
-        expect(
-          validateBarcodeFormat(
-            rawValue: '012345678905',
-            format: BarcodeFormatType.upcA,
-          ).valid,
-          isTrue,
-        );
-        expect(
-          validateBarcodeFormat(
-            rawValue: 'INVALID',
-            format: BarcodeFormatType.upcA,
-          ).valid,
-          isFalse,
-        );
-      },
-    );
+    test('validates Code 128, Code 39, EAN-13, UPC-A, and QR formats', () {
+      expect(
+        validateBarcodeFormat(
+          rawValue: 'QR-SHP-0898-MAT104',
+          format: BarcodeFormatType.qr,
+        ).valid,
+        isTrue,
+      );
+      expect(
+        validateBarcodeFormat(
+          rawValue: 'AL-PT-4402',
+          format: BarcodeFormatType.code128,
+        ).valid,
+        isTrue,
+      );
+      expect(
+        validateBarcodeFormat(
+          rawValue: 'SHP-2026-0894',
+          format: BarcodeFormatType.code39,
+        ).valid,
+        isTrue,
+      );
+      expect(
+        validateBarcodeFormat(
+          rawValue: '8901234567890',
+          format: BarcodeFormatType.ean13,
+        ).valid,
+        isTrue,
+      );
+      expect(
+        validateBarcodeFormat(
+          rawValue: '12345',
+          format: BarcodeFormatType.ean13,
+        ).valid,
+        isFalse,
+      );
+      expect(
+        validateBarcodeFormat(
+          rawValue: '012345678905',
+          format: BarcodeFormatType.upcA,
+        ).valid,
+        isTrue,
+      );
+      expect(
+        validateBarcodeFormat(
+          rawValue: 'INVALID',
+          format: BarcodeFormatType.upcA,
+        ).valid,
+        isFalse,
+      );
+    });
 
     test(
       'looks up shipment & material offline and hydrates linked PO, supplier, packing, and location',
@@ -204,79 +201,73 @@ void main() {
       },
     );
 
-    test(
-      'handles unknown, invalid, and duplicate scans safely',
-      () async {
-        final warehouseOp = userFor(UserRole.warehouseOperator);
+    test('handles unknown, invalid, and duplicate scans safely', () async {
+      final warehouseOp = userFor(UserRole.warehouseOperator);
 
-        final invalid = await lookupRepo.lookupAndRecordScan(
-          actor: warehouseOp,
-          eventId: 'EVT-SCN-INV',
-          rawValue: '  ',
-          format: BarcodeFormatType.manual,
-          source: ScanSource.manual,
-        );
-        expect(invalid.outcome, equals(ScanLookupOutcome.invalid));
+      final invalid = await lookupRepo.lookupAndRecordScan(
+        actor: warehouseOp,
+        eventId: 'EVT-SCN-INV',
+        rawValue: '  ',
+        format: BarcodeFormatType.manual,
+        source: ScanSource.manual,
+      );
+      expect(invalid.outcome, equals(ScanLookupOutcome.invalid));
 
-        final unknown = await lookupRepo.lookupAndRecordScan(
-          actor: warehouseOp,
-          eventId: 'EVT-SCN-UNK',
-          rawValue: 'UNKNOWN-BARCODE-999',
-          format: BarcodeFormatType.code128,
-          source: ScanSource.manual,
-        );
-        expect(unknown.outcome, equals(ScanLookupOutcome.unknown));
+      final unknown = await lookupRepo.lookupAndRecordScan(
+        actor: warehouseOp,
+        eventId: 'EVT-SCN-UNK',
+        rawValue: 'UNKNOWN-BARCODE-999',
+        format: BarcodeFormatType.code128,
+        source: ScanSource.manual,
+      );
+      expect(unknown.outcome, equals(ScanLookupOutcome.unknown));
 
-        // First scan succeeds
-        final first = await lookupRepo.lookupAndRecordScan(
-          actor: warehouseOp,
-          eventId: 'EVT-SCN-DUP-1',
-          rawValue: 'SHP-2026-0894',
-          format: BarcodeFormatType.code39,
-          source: ScanSource.camera,
-        );
-        expect(first.outcome, equals(ScanLookupOutcome.matchedShipment));
+      // First scan succeeds
+      final first = await lookupRepo.lookupAndRecordScan(
+        actor: warehouseOp,
+        eventId: 'EVT-SCN-DUP-1',
+        rawValue: 'SHP-2026-0894',
+        format: BarcodeFormatType.code39,
+        source: ScanSource.camera,
+      );
+      expect(first.outcome, equals(ScanLookupOutcome.matchedShipment));
 
-        // Immediate repeat scan within cooldown is safely ignored
-        final duplicate = await lookupRepo.lookupAndRecordScan(
-          actor: warehouseOp,
-          eventId: 'EVT-SCN-DUP-2',
-          rawValue: 'SHP-2026-0894',
-          format: BarcodeFormatType.code39,
-          source: ScanSource.camera,
-        );
-        expect(duplicate.outcome, equals(ScanLookupOutcome.duplicateIgnored));
-      },
-    );
+      // Immediate repeat scan within cooldown is safely ignored
+      final duplicate = await lookupRepo.lookupAndRecordScan(
+        actor: warehouseOp,
+        eventId: 'EVT-SCN-DUP-2',
+        rawValue: 'SHP-2026-0894',
+        format: BarcodeFormatType.code39,
+        source: ScanSource.camera,
+      );
+      expect(duplicate.outcome, equals(ScanLookupOutcome.duplicateIgnored));
+    });
 
-    test(
-      'enforces supplier isolation on barcode lookups',
-      () async {
-        final supplier1 = userFor(UserRole.supplier, supplierId: 'SUP-01');
+    test('enforces supplier isolation on barcode lookups', () async {
+      final supplier1 = userFor(UserRole.supplier, supplierId: 'SUP-01');
 
-        // SUP-01 cannot access SUP-04's shipment via barcode
-        final blockedShip = await lookupRepo.lookupAndRecordScan(
-          actor: supplier1,
-          eventId: 'EVT-SCN-SUP-BLK-1',
-          rawValue: 'QR-SHP-0898-MAT104',
-          format: BarcodeFormatType.qr,
-          source: ScanSource.manual,
-        );
-        expect(blockedShip.outcome, equals(ScanLookupOutcome.unauthorized));
-        expect(blockedShip.shipment, isNull);
+      // SUP-01 cannot access SUP-04's shipment via barcode
+      final blockedShip = await lookupRepo.lookupAndRecordScan(
+        actor: supplier1,
+        eventId: 'EVT-SCN-SUP-BLK-1',
+        rawValue: 'QR-SHP-0898-MAT104',
+        format: BarcodeFormatType.qr,
+        source: ScanSource.manual,
+      );
+      expect(blockedShip.outcome, equals(ScanLookupOutcome.unauthorized));
+      expect(blockedShip.shipment, isNull);
 
-        // SUP-01 can look up its own material (without internal warehouse location)
-        final ownMat = await lookupRepo.lookupAndRecordScan(
-          actor: supplier1,
-          eventId: 'EVT-SCN-SUP-OK-1',
-          rawValue: 'AL-PT-4402',
-          format: BarcodeFormatType.code128,
-          source: ScanSource.manual,
-        );
-        expect(ownMat.outcome, equals(ScanLookupOutcome.matchedMaterial));
-        expect(ownMat.warehouseLocation, isNull);
-      },
-    );
+      // SUP-01 can look up its own material (without internal warehouse location)
+      final ownMat = await lookupRepo.lookupAndRecordScan(
+        actor: supplier1,
+        eventId: 'EVT-SCN-SUP-OK-1',
+        rawValue: 'AL-PT-4402',
+        format: BarcodeFormatType.code128,
+        source: ScanSource.manual,
+      );
+      expect(ownMat.outcome, equals(ScanLookupOutcome.matchedMaterial));
+      expect(ownMat.warehouseLocation, isNull);
+    });
   });
 
   group('Phase 2.4: Widget Scan Flow (Immediate Navigation)', () {
@@ -310,7 +301,7 @@ void main() {
             await tester.pump(const Duration(milliseconds: 20));
           }
 
-          await tester.tap(find.text('Scan QR'));
+          await tester.tap(find.text('Scan'));
           for (var i = 0; i < 5; i++) {
             await tester.pump(const Duration(milliseconds: 20));
           }
@@ -348,68 +339,90 @@ void main() {
   });
 
   group('Phase 2.4: Schema Migration v3 -> v4', () {
-    test(
-      'migrates v3 database to v4 creating scan_history_table and indexes',
-      () async {
-        final tempDir = Directory.systemTemp.createTempSync('materialiq_v4_');
-        addTearDown(() {
-          if (tempDir.existsSync()) {
-            tempDir.deleteSync(recursive: true);
-          }
-        });
-        final dbFile = File(p.join(tempDir.path, 'v3_to_v4.sqlite'));
+    test('migrates v3 database to v4 creating scan_history_table and indexes', () async {
+      final tempDir = Directory.systemTemp.createTempSync('materialiq_v4_');
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+      final dbFile = File(p.join(tempDir.path, 'v3_to_v4.sqlite'));
 
-        final migratedDb = AppDatabase.forTesting(
-          NativeDatabase(
-            dbFile,
-            setup: (rawDb) {
-              final sqliteDb = rawDb as dynamic;
-              if (sqliteDb.userVersion == 0) {
-                sqliteDb.execute('CREATE TABLE users_table (id TEXT PRIMARY KEY);');
-                sqliteDb.execute('CREATE TABLE suppliers_table (id TEXT PRIMARY KEY);');
-                sqliteDb.execute('CREATE TABLE warehouse_locations_table (id TEXT PRIMARY KEY);');
-                sqliteDb.execute('CREATE TABLE materials_table (id TEXT PRIMARY KEY);');
-                sqliteDb.execute('CREATE TABLE sync_outbox_table (event_id TEXT PRIMARY KEY);');
-                sqliteDb.execute('CREATE TABLE audit_events_table (id TEXT PRIMARY KEY);');
-                sqliteDb.execute('CREATE TABLE packing_instructions_table (id TEXT PRIMARY KEY);');
-                sqliteDb.execute('CREATE TABLE purchase_orders_table (id TEXT PRIMARY KEY);');
-                sqliteDb.execute('CREATE TABLE packing_acknowledgements_table (id TEXT PRIMARY KEY);');
-                sqliteDb.execute('CREATE TABLE shipments_table (id TEXT PRIMARY KEY);');
-                sqliteDb.execute('CREATE TABLE shipment_checkpoints_table (event_id TEXT PRIMARY KEY);');
-                sqliteDb.execute('CREATE TABLE vehicle_arrivals_table (id TEXT PRIMARY KEY);');
-                sqliteDb.execute('PRAGMA user_version = 3;');
-              }
-            },
-          ),
+      final migratedDb = AppDatabase.forTesting(
+        NativeDatabase(
+          dbFile,
+          setup: (rawDb) {
+            final sqliteDb = rawDb as dynamic;
+            if (sqliteDb.userVersion == 0) {
+              sqliteDb.execute(
+                'CREATE TABLE users_table (id TEXT PRIMARY KEY);',
+              );
+              sqliteDb.execute(
+                'CREATE TABLE suppliers_table (id TEXT PRIMARY KEY);',
+              );
+              sqliteDb.execute(
+                'CREATE TABLE warehouse_locations_table (id TEXT PRIMARY KEY);',
+              );
+              sqliteDb.execute(
+                'CREATE TABLE materials_table (id TEXT PRIMARY KEY);',
+              );
+              sqliteDb.execute(
+                'CREATE TABLE sync_outbox_table (event_id TEXT PRIMARY KEY);',
+              );
+              sqliteDb.execute(
+                'CREATE TABLE audit_events_table (id TEXT PRIMARY KEY);',
+              );
+              sqliteDb.execute(
+                'CREATE TABLE packing_instructions_table (id TEXT PRIMARY KEY);',
+              );
+              sqliteDb.execute(
+                'CREATE TABLE purchase_orders_table (id TEXT PRIMARY KEY);',
+              );
+              sqliteDb.execute(
+                'CREATE TABLE packing_acknowledgements_table (id TEXT PRIMARY KEY);',
+              );
+              sqliteDb.execute(
+                'CREATE TABLE shipments_table (id TEXT PRIMARY KEY);',
+              );
+              sqliteDb.execute(
+                'CREATE TABLE shipment_checkpoints_table (event_id TEXT PRIMARY KEY);',
+              );
+              sqliteDb.execute(
+                'CREATE TABLE vehicle_arrivals_table (id TEXT PRIMARY KEY);',
+              );
+              sqliteDb.execute('PRAGMA user_version = 3;');
+            }
+          },
+        ),
+      );
+
+      try {
+        final versionRow =
+            await migratedDb.customSelect('PRAGMA user_version').getSingle();
+        expect(
+          versionRow.read<int>('user_version'),
+          equals(migratedDb.schemaVersion),
         );
 
-        try {
-          final versionRow =
-              await migratedDb.customSelect('PRAGMA user_version').getSingle();
-          expect(
-            versionRow.read<int>('user_version'),
-            equals(migratedDb.schemaVersion),
-          );
-
-          final masterRows = await migratedDb
-              .customSelect(
-                "SELECT name FROM sqlite_master WHERE type IN ('table', 'index')",
-              )
-              .get();
-          final names = masterRows.map((r) => r.read<String>('name')).toSet();
-          expect(
-            names,
-            containsAll([
-              'scan_history_table',
-              'idx_scan_history_scanned_at',
-              'idx_scan_history_actor',
-              'idx_scan_history_raw',
-            ]),
-          );
-        } finally {
-          await migratedDb.close();
-        }
-      },
-    );
+        final masterRows =
+            await migratedDb
+                .customSelect(
+                  "SELECT name FROM sqlite_master WHERE type IN ('table', 'index')",
+                )
+                .get();
+        final names = masterRows.map((r) => r.read<String>('name')).toSet();
+        expect(
+          names,
+          containsAll([
+            'scan_history_table',
+            'idx_scan_history_scanned_at',
+            'idx_scan_history_actor',
+            'idx_scan_history_raw',
+          ]),
+        );
+      } finally {
+        await migratedDb.close();
+      }
+    });
   });
 }

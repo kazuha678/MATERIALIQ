@@ -10,11 +10,13 @@ import '../features/auth/presentation/splash_screen.dart';
 import '../features/common/presentation/phase1_foundation_screen.dart';
 import '../features/inspections/presentation/inspection_execution_screen.dart';
 import '../features/inspections/presentation/inspections_queue_screen.dart';
+import '../features/notifications/presentation/notifications_dashboard_screen.dart';
 import '../features/scan/presentation/barcode_scan_screen.dart';
 import '../features/scan/presentation/scan_entity_detail_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/shipments/presentation/shipment_detail_screen.dart';
 import '../features/shipments/presentation/shipments_dashboard_screen.dart';
+import '../features/warehouse/presentation/warehouse_dashboard_screen.dart';
 import 'route_paths.dart';
 
 /// Pure redirect evaluation so router RBAC boundaries are independently unit-tested.
@@ -146,13 +148,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: RoutePaths.warehouse,
-            builder: (_, __) => const Phase1FoundationScreen(
-              title: 'Warehouse Putaway & Quarantine Isolation',
-              subtitle:
-                  'Pending-putaway slotting, available storage balances, quarantine isolation, and append-only stock ledger.',
-              plannedStageLabel: 'Stage 4 Operational Target',
-            ),
-          ),
+           builder: (_, __) => const WarehouseDashboardScreen(),          ),
           GoRoute(
             path: RoutePaths.materials,
             builder: (_, __) => const Phase1FoundationScreen(
@@ -191,12 +187,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: RoutePaths.notifications,
-            builder: (_, __) => const Phase1FoundationScreen(
-              title: 'Operational Alerts & Escalations',
-              subtitle:
-                  'Urgent PO notices, transit delays, pending QC alerts, and quarantine dispositions.',
-              plannedStageLabel: 'Stage 4 Operational Target',
-            ),
+            builder: (_, __) => const NotificationsDashboardScreen(),
           ),
           GoRoute(
             path: RoutePaths.settings,

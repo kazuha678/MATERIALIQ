@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -68,39 +68,148 @@ class AppShell extends ConsumerWidget {
       ];
     }
 
-    return const [
-      _NavDestinationItem(
-        label: 'Home',
-        icon: Icons.dashboard_outlined,
-        activeIcon: Icons.dashboard,
-        path: RoutePaths.employeeHome,
-      ),
-      _NavDestinationItem(
-        label: 'Shipments',
-        icon: Icons.local_shipping_outlined,
-        activeIcon: Icons.local_shipping,
-        path: RoutePaths.shipments,
-      ),
-      _NavDestinationItem(
-        label: 'Scan QR',
-        icon: Icons.qr_code_scanner_outlined,
-        activeIcon: Icons.qr_code_scanner,
-        path: RoutePaths.scan,
-      ),
-      _NavDestinationItem(
-        label: 'QC Queue',
-        icon: Icons.fact_check_outlined,
-        activeIcon: Icons.fact_check,
-        path: RoutePaths.inspections,
-      ),
-      _NavDestinationItem(
-        label: 'Modules',
-        icon: Icons.grid_view_outlined,
-        activeIcon: Icons.grid_view,
-        path: RoutePaths.more,
-      ),
-    ];
-  }
+    switch (role) {
+      case UserRole.warehouseOperator:
+        return const [
+          _NavDestinationItem(
+            label: 'Home',
+            icon: Icons.dashboard_outlined,
+            activeIcon: Icons.dashboard,
+            path: RoutePaths.employeeHome,
+          ),
+          _NavDestinationItem(
+            label: 'Shipments',
+            icon: Icons.local_shipping_outlined,
+            activeIcon: Icons.local_shipping,
+            path: RoutePaths.shipments,
+          ),
+          _NavDestinationItem(
+            label: 'Scan',
+            icon: Icons.qr_code_scanner_outlined,
+            activeIcon: Icons.qr_code_scanner,
+            path: RoutePaths.scan,
+          ),
+          _NavDestinationItem(
+            label: 'Warehouse',
+            icon: Icons.warehouse_outlined,
+            activeIcon: Icons.warehouse,
+            path: RoutePaths.warehouse,
+          ),
+          _NavDestinationItem(
+            label: 'More',
+            icon: Icons.grid_view_outlined,
+            activeIcon: Icons.grid_view,
+            path: RoutePaths.more,
+          ),
+        ];
+
+      case UserRole.qualityInspector:
+        return const [
+          _NavDestinationItem(
+            label: 'Home',
+            icon: Icons.dashboard_outlined,
+            activeIcon: Icons.dashboard,
+            path: RoutePaths.employeeHome,
+          ),
+          _NavDestinationItem(
+            label: 'Inspections',
+            icon: Icons.fact_check_outlined,
+            activeIcon: Icons.fact_check,
+            path: RoutePaths.inspections,
+          ),
+          _NavDestinationItem(
+            label: 'Scan',
+            icon: Icons.qr_code_scanner_outlined,
+            activeIcon: Icons.qr_code_scanner,
+            path: RoutePaths.scan,
+          ),
+          _NavDestinationItem(
+            label: 'Warehouse',
+            icon: Icons.warehouse_outlined,
+            activeIcon: Icons.warehouse,
+            path: RoutePaths.warehouse,
+          ),
+          _NavDestinationItem(
+            label: 'More',
+            icon: Icons.grid_view_outlined,
+            activeIcon: Icons.grid_view,
+            path: RoutePaths.more,
+          ),
+        ];
+
+      case UserRole.procurementOfficer:
+        return const [
+          _NavDestinationItem(
+            label: 'Home',
+            icon: Icons.dashboard_outlined,
+            activeIcon: Icons.dashboard,
+            path: RoutePaths.employeeHome,
+          ),
+          _NavDestinationItem(
+            label: 'Shipments',
+            icon: Icons.local_shipping_outlined,
+            activeIcon: Icons.local_shipping,
+            path: RoutePaths.shipments,
+          ),
+          _NavDestinationItem(
+            label: 'Suppliers',
+            icon: Icons.factory_outlined,
+            activeIcon: Icons.factory,
+            path: RoutePaths.suppliers,
+          ),
+          _NavDestinationItem(
+            label: 'Reports',
+            icon: Icons.analytics_outlined,
+            activeIcon: Icons.analytics,
+            path: RoutePaths.reports,
+          ),
+          _NavDestinationItem(
+            label: 'More',
+            icon: Icons.grid_view_outlined,
+            activeIcon: Icons.grid_view,
+            path: RoutePaths.more,
+          ),
+        ];
+
+      case UserRole.administrator:
+        return const [
+          _NavDestinationItem(
+            label: 'Home',
+            icon: Icons.dashboard_outlined,
+            activeIcon: Icons.dashboard,
+            path: RoutePaths.employeeHome,
+          ),
+          _NavDestinationItem(
+            label: 'Shipments',
+            icon: Icons.local_shipping_outlined,
+            activeIcon: Icons.local_shipping,
+            path: RoutePaths.shipments,
+          ),
+          _NavDestinationItem(
+            label: 'Scan',
+            icon: Icons.qr_code_scanner_outlined,
+            activeIcon: Icons.qr_code_scanner,
+            path: RoutePaths.scan,
+          ),
+          _NavDestinationItem(
+            label: 'Reports',
+            icon: Icons.analytics_outlined,
+            activeIcon: Icons.analytics,
+            path: RoutePaths.reports,
+          ),
+          _NavDestinationItem(
+            label: 'More',
+            icon: Icons.grid_view_outlined,
+            activeIcon: Icons.grid_view,
+            path: RoutePaths.more,
+          ),
+        ];
+
+      case UserRole.supplier:
+        return const [];
+    }
+
+     }
 
   List<_NavDestinationItem> _desktopSidebarDestinations(
     UserRole role,
@@ -327,40 +436,7 @@ class AppShell extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            decoration: const BoxDecoration(
-              color: AppColors.slateBg,
-              border: Border(
-                bottom: BorderSide(color: AppColors.borderSubtle),
-              ),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.storage_outlined,
-                  size: 14,
-                  color: AppColors.textSecondary,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    user.role == UserRole.supplier
-                        ? 'LOCAL DRIFT MODE · Supplier Tenant Isolated (${user.supplierId}) · Simulated Demo Auth'
-                        : 'LOCAL DRIFT MODE · Offline-First SQLite Stage 1 · Firebase Pending Approval',
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
+                   Expanded(
             child: Row(
               children: [
                 if (isWide)

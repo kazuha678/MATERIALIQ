@@ -1,9 +1,11 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/widgets/resizable_evidence_viewer.dart';
 import 'package:go_router/go_router.dart';
-
+import 'dart:io';
+import '../../../services/evidence/local_evidence_picker.dart';
 import '../../../core/config/app_theme.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/utils/date_formatter.dart';
@@ -41,6 +43,8 @@ class _InspectionExecutionScreenState
   final TextEditingController _acceptedCtrl = TextEditingController();
   final TextEditingController _rejectedCtrl = TextEditingController();
   final TextEditingController _abnormalitiesCtrl = TextEditingController();
+  final TextEditingController _physicalDamageReasonCtrl =
+    TextEditingController();
   final TextEditingController _rejectionReasonCtrl = TextEditingController();
 
   @override
@@ -49,6 +53,7 @@ class _InspectionExecutionScreenState
     _acceptedCtrl.dispose();
     _rejectedCtrl.dispose();
     _abnormalitiesCtrl.dispose();
+    _physicalDamageReasonCtrl.dispose();
     _rejectionReasonCtrl.dispose();
     super.dispose();
   }
@@ -66,6 +71,7 @@ class _InspectionExecutionScreenState
     _acceptedCtrl.text = '${record.acceptedQuantity}';
     _rejectedCtrl.text = '${record.rejectedQuantity}';
     _abnormalitiesCtrl.text = record.packingAbnormalities;
+    _physicalDamageReasonCtrl.text = record.physicalDamageReason;
     _rejectionReasonCtrl.text = record.rejectionReason;
   }
 
@@ -91,6 +97,8 @@ class _InspectionExecutionScreenState
       specificationCompliant: _specificationCompliant,
       packingStandardCompliant: _packingStandardCompliant,
       packingAbnormalities: _abnormalitiesCtrl.text,
+      physicalDamageObserved: _physicalDamageObserved,
+      physicalDamageReason: _physicalDamageReasonCtrl.text,
     );
 
     if (!check.valid) {
@@ -106,9 +114,10 @@ class _InspectionExecutionScreenState
       message:
           'Finalize ${record.inspectionRef} for ${record.shipmentRef}? Historical inspections cannot be modified after submission.',
       confirmLabel: 'Submit Inspection',
-      variant: _decision == InspectionDecision.rejected
-          ? ConfirmationVariant.danger
-          : ConfirmationVariant.primary,
+      variant:
+          _decision == InspectionDecision.rejected
+              ? ConfirmationVariant.danger
+              : ConfirmationVariant.primary,
       details: [
         ConfirmationDetail(label: 'Decision', value: _decision.label),
         ConfirmationDetail(label: 'Received', value: '$received'),
@@ -121,7 +130,9 @@ class _InspectionExecutionScreenState
     setState(() => _isSubmitting = true);
     try {
       final actor = ref.read(sessionControllerProvider);
-      await ref.read(inspectionRepositoryProvider).submitInspection(
+      await ref
+          .read(inspectionRepositoryProvider)
+          .submitInspection(
             actor: actor,
             eventId: IdGenerator.newEventId(),
             inspectionId: record.id,
@@ -139,7 +150,9 @@ class _InspectionExecutionScreenState
           );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Inspection ${record.inspectionRef} submitted.')),
+          SnackBar(
+            content: Text('Inspection ${record.inspectionRef} submitted.'),
+          ),
         );
       }
     } catch (e) {
@@ -151,80 +164,192 @@ class _InspectionExecutionScreenState
     }
   }
 
+  Future<void> _openEvidenceImage(InspectionEvidence evidence) async {
+    final imageFile = File(evidence.localFilePath);
+
+    if (!await imageFile.exists()) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Evidence image file is unavailable.')),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder:
+          (dialogContext) => Dialog.fullscreen(
+            backgroundColor: const Color(0xFF080D14),
+            child: Scaffold(
+              backgroundColor: const Color(0xFF080D14),
+              body: SafeArea(
+                child: ResizableEvidenceViewer(
+                  imageFile: imageFile,
+                  title:
+                      evidence.caption.isEmpty
+                          ? 'Evidence Image'
+                          : evidence.caption,
+                  onClose: () => Navigator.of(dialogContext).pop(),
+                ),
+              ),
+            ),
+          ),
+    );
+  }
+
   Future<void> _showAddEvidenceDialog(InspectionRecord record) async {
-    final pathCtrl = TextEditingController();
-    final captionCtrl = TextEditingController();
+    String localFilePath = '';
+    String caption = '';
     String mimeType = 'image/jpeg';
 
     final picker = ref.read(localEvidencePickerProvider);
+
+    // Step 1: Choose camera or gallery and pick an image.
     if (picker.isDevicePickerAvailable) {
-      final picked = await picker.pickEvidence();
-      if (picked != null) {
-        pathCtrl.text = picked.localFilePath;
+      final source = await showDialog<EvidenceSource>(
+        context: context,
+        builder:
+            (ctx) => AlertDialog(
+              title: const Text('Add Inspection Evidence'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.camera_alt),
+                    title: const Text('Take Photo'),
+                    onTap: () => Navigator.of(ctx).pop(EvidenceSource.camera),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.photo_library),
+                    title: const Text('Choose from Gallery'),
+                    onTap: () => Navigator.of(ctx).pop(EvidenceSource.gallery),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Cancel'),
+                ),
+              ],
+            ),
+      );
+
+      if (source == null || !mounted) return;
+
+      try {
+        final picked = await picker.pickEvidence(source: source);
+
+        if (!mounted || picked == null) return;
+
+        localFilePath = picked.localFilePath;
         mimeType = picked.mimeType;
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not select evidence: $e')),
+          );
+        }
+        return;
       }
     }
 
     if (!mounted) return;
+
+    // Step 2: Enter caption and confirm attachment.
     final added = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Attach Local Evidence'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (!picker.isDevicePickerAvailable)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 10),
-                child: Text(
-                  'Device file/camera picker is not wired in this build. Enter local file metadata below (stored offline in Drift).',
-                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+      builder:
+          (ctx) => AlertDialog(
+            scrollable: true,
+            title: const Text('Attach Local Evidence'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!picker.isDevicePickerAvailable)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      'Device picker unavailable. Enter local evidence metadata below.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ),
+                if (picker.isDevicePickerAvailable)
+                  Text(
+                    'Selected image: ${localFilePath.split(Platform.pathSeparator).last}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                TextFormField(
+                  initialValue: localFilePath,
+                  onChanged: (value) => localFilePath = value,
+                  decoration: const InputDecoration(
+                    labelText: 'Local File Path / Filename',
+                    hintText: '/local/evidence/photo.jpg',
+                  ),
                 ),
-              ),
-            TextField(
-              controller: pathCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Local File Path / Filename',
-                hintText: '/local/evidence/photo.jpg',
-              ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  initialValue: caption,
+                  onChanged: (value) => caption = value,
+                  decoration: const InputDecoration(
+                    labelText: 'Caption',
+                    hintText: 'e.g. Packaging condition at Dock 02',
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: captionCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Caption',
-                hintText: 'e.g. Packaging condition at Dock 02',
+            actions: [
+              OutlinedButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Cancel'),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          OutlinedButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+              ElevatedButton(
+                onPressed: () {
+                  FocusScope.of(ctx).unfocus();
+                  Navigator.of(ctx).pop(true);
+                },
+                child: const Text('Attach'),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Attach'),
-          ),
-        ],
-      ),
     );
 
-    if (added == true && pathCtrl.text.trim().isNotEmpty && mounted) {
-      final actor = ref.read(sessionControllerProvider);
-      await ref.read(inspectionRepositoryProvider).addInspectionEvidence(
-            actor: actor,
-            eventId: IdGenerator.newEventId(),
-            inspectionId: record.id,
-            localFilePath: pathCtrl.text.trim(),
-            mimeType: mimeType,
-            caption: captionCtrl.text.trim(),
+    // Step 3: Save evidence metadata to the local database.
+    if (added == true && localFilePath.trim().isNotEmpty && mounted) {
+      try {
+        final actor = ref.read(sessionControllerProvider);
+
+        await ref
+            .read(inspectionRepositoryProvider)
+            .addInspectionEvidence(
+              actor: actor,
+              eventId: IdGenerator.newEventId(),
+              inspectionId: record.id,
+              localFilePath: localFilePath.trim(),
+              mimeType: mimeType,
+              caption: caption.trim(),
+            );
+
+        if (mounted) {
+          ref.invalidate(inspectionsStreamProvider);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Evidence attached successfully.')),
           );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not attach evidence: $e')),
+          );
+        }
+      }
     }
-    pathCtrl.dispose();
-    captionCtrl.dispose();
   }
 
   Future<void> _showAssignQuarantineDialog(
@@ -237,56 +362,70 @@ class _InspectionExecutionScreenState
 
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Assign Quarantine Zone'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                initialValue: selectedZone,
-                decoration: const InputDecoration(labelText: 'Quarantine Zone'),
-                items: quarantineZones
-                    .map(
-                      (z) => DropdownMenuItem(
-                        value: z.code,
-                        child: Text(z.code),
+      builder:
+          (ctx) => StatefulBuilder(
+            builder:
+                (ctx, setDialogState) => AlertDialog(
+                  title: const Text('Assign Quarantine Zone'),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedZone,
+                        decoration: const InputDecoration(
+                          labelText: 'Quarantine Zone',
+                        ),
+                        items:
+                            quarantineZones
+                                .map(
+                                  (z) => DropdownMenuItem(
+                                    value: z.code,
+                                    child: Text(z.code),
+                                  ),
+                                )
+                                .toList(),
+                        onChanged: (v) {
+                          if (v != null) setDialogState(() => selectedZone = v);
+                        },
                       ),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setDialogState(() => selectedZone = v);
-                },
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: selectedDisposition,
-                decoration: const InputDecoration(labelText: 'Disposition'),
-                items: const [
-                  'Isolated',
-                  'ReturnedToSupplier',
-                  'Scrapped',
-                ]
-                    .map((d) => DropdownMenuItem(value: d, child: Text(d)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setDialogState(() => selectedDisposition = v);
-                },
-              ),
-            ],
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedDisposition,
+                        decoration: const InputDecoration(
+                          labelText: 'Disposition',
+                        ),
+                        items:
+                            const ['Isolated', 'ReturnedToSupplier', 'Scrapped']
+                                .map(
+                                  (d) => DropdownMenuItem(
+                                    value: d,
+                                    child: Text(d),
+                                  ),
+                                )
+                                .toList(),
+                        onChanged: (v) {
+                          if (v != null) {
+                            setDialogState(() => selectedDisposition = v);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  actions: [
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(ctx).pop(false),
+                      child: const Text('Cancel'),
+                    ),
+                    ElevatedButton(
+                      onPressed: () {
+                        FocusScope.of(ctx).unfocus();
+                        Navigator.of(ctx).pop(true);
+                      },
+                      child: const Text('Confirm'),
+                    ),
+                  ],
+                ),
           ),
-          actions: [
-            OutlinedButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Confirm'),
-            ),
-          ],
-        ),
-      ),
     );
 
     if (ok == true && mounted) {
@@ -307,10 +446,13 @@ class _InspectionExecutionScreenState
   Widget build(BuildContext context) {
     final inspectionsAsync = ref.watch(inspectionsStreamProvider);
     final perms = ref.watch(rolePermissionsProvider);
-    final shipments = ref.watch(shipmentsStreamProvider).valueOrNull ?? const [];
+    final shipments =
+        ref.watch(shipmentsStreamProvider).valueOrNull ?? const [];
     final pos = ref.watch(purchaseOrdersStreamProvider).valueOrNull ?? const [];
-    final materials = ref.watch(materialsStreamProvider).valueOrNull ?? const [];
-    final suppliers = ref.watch(suppliersStreamProvider).valueOrNull ?? const [];
+    final materials =
+        ref.watch(materialsStreamProvider).valueOrNull ?? const [];
+    final suppliers =
+        ref.watch(suppliersStreamProvider).valueOrNull ?? const [];
     final quarantines =
         ref.watch(quarantineRecordsStreamProvider).valueOrNull ?? const [];
     final locations =
@@ -339,24 +481,28 @@ class _InspectionExecutionScreenState
         }
 
         _initFromRecord(record);
-        final isEditable = perms.canSubmitInspection &&
+        final isEditable =
+            perms.canSubmitInspection &&
             record.decision == InspectionDecision.pending;
         final shipment =
             shipments.where((s) => s.id == record.shipmentId).firstOrNull;
-        final po = shipment != null
-            ? pos.where((p) => p.id == shipment.poId).firstOrNull
-            : null;
+        final po =
+            shipment != null
+                ? pos.where((p) => p.id == shipment.poId).firstOrNull
+                : null;
         final material =
             materials.where((m) => m.id == record.materialId).firstOrNull;
         final supplier =
             suppliers.where((s) => s.id == record.supplierId).firstOrNull;
         final linkedQuarantines =
             quarantines.where((q) => q.inspectionId == record.id).toList();
-        final quarantineZones = locations
-            .where(
-              (l) => l.zoneType == WarehouseZoneType.quarantine && l.isActive,
-            )
-            .toList();
+        final quarantineZones =
+            locations
+                .where(
+                  (l) =>
+                      l.zoneType == WarehouseZoneType.quarantine && l.isActive,
+                )
+                .toList();
 
         Map<String, dynamic> snapshot = const {};
         try {
@@ -398,14 +544,14 @@ class _InspectionExecutionScreenState
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Shipment: ${record.shipmentRef} · PO: ${po?.poNumber ?? '—'}',
+                      'Shipment: ${record.shipmentRef} Â· PO: ${po?.poNumber ?? 'â€”'}',
                       style: const TextStyle(
                         fontSize: 13,
                         color: AppColors.textSecondary,
                       ),
                     ),
                     Text(
-                      'Material: ${material != null ? '${material.materialCode} — ${material.name}' : record.materialId}',
+                      'Material: ${material != null ? '${material.materialCode} â€” ${material.name}' : record.materialId}',
                       style: const TextStyle(
                         fontSize: 13,
                         color: AppColors.textSecondary,
@@ -432,7 +578,7 @@ class _InspectionExecutionScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'EXPECTED PACKING STANDARD · ${snapshot['code'] ?? record.packingInstructionId} (${snapshot['revision'] ?? ''})',
+                      'EXPECTED PACKING STANDARD Â· ${snapshot['code'] ?? record.packingInstructionId} (${snapshot['revision'] ?? ''})',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -511,32 +657,34 @@ class _InspectionExecutionScreenState
                                 ChoiceChip(
                                   label: const Text('Pass'),
                                   selected: item.status == ChecklistStatus.pass,
-                                  onSelected: isEditable
-                                      ? (_) => setState(() {
+                                  onSelected:
+                                      isEditable
+                                          ? (_) => setState(() {
                                             _checklist[idx] =
                                                 InspectionChecklistItem(
-                                              id: item.id,
-                                              label: item.label,
-                                              mandatory: item.mandatory,
-                                              status: ChecklistStatus.pass,
-                                            );
+                                                  id: item.id,
+                                                  label: item.label,
+                                                  mandatory: item.mandatory,
+                                                  status: ChecklistStatus.pass,
+                                                );
                                           })
-                                      : null,
+                                          : null,
                                 ),
                                 ChoiceChip(
                                   label: const Text('Fail'),
                                   selected: item.status == ChecklistStatus.fail,
-                                  onSelected: isEditable
-                                      ? (_) => setState(() {
+                                  onSelected:
+                                      isEditable
+                                          ? (_) => setState(() {
                                             _checklist[idx] =
                                                 InspectionChecklistItem(
-                                              id: item.id,
-                                              label: item.label,
-                                              mandatory: item.mandatory,
-                                              status: ChecklistStatus.fail,
-                                            );
+                                                  id: item.id,
+                                                  label: item.label,
+                                                  mandatory: item.mandatory,
+                                                  status: ChecklistStatus.fail,
+                                                );
                                           })
-                                      : null,
+                                          : null,
                                 ),
                               ],
                             ),
@@ -551,23 +699,52 @@ class _InspectionExecutionScreenState
                       decoration: const InputDecoration(
                         labelText: 'Observed Packaging Condition',
                       ),
-                      items: PackagingCondition.values
-                          .map(
-                            (c) => DropdownMenuItem(
-                              value: c,
-                              child: Text(c.label),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: isEditable
-                          ? (v) {
-                              if (v != null) {
-                                setState(() => _packagingCondition = v);
+                      items:
+                          PackagingCondition.values
+                              .map(
+                                (c) => DropdownMenuItem(
+                                  value: c,
+                                  child: Text(c.label),
+                                ),
+                              )
+                              .toList(),
+                      onChanged:
+                          isEditable
+                              ? (v) {
+                                if (v != null) {
+                                  setState(() => _packagingCondition = v);
+                                }
                               }
-                            }
-                          : null,
+                              : null,
                     ),
                     const SizedBox(height: 8),
+                    SwitchListTile(
+  contentPadding: EdgeInsets.zero,
+  title: const Text(
+    'Physical damage observed',
+    style: TextStyle(fontSize: 13),
+  ),
+  value: _physicalDamageObserved,
+  onChanged:
+      isEditable
+          ? (v) => setState(() => _physicalDamageObserved = v)
+          : null,
+),
+if (_physicalDamageObserved) ...[
+  const SizedBox(height: 8),
+  TextField(
+    controller: _physicalDamageReasonCtrl,
+    enabled: isEditable,
+    maxLines: 3,
+    decoration: const InputDecoration(
+      labelText: 'Physical Damage Explanation *',
+      hintText:
+          'Describe the damage and explain whether the material is still usable.',
+      alignLabelWithHint: true,
+      border: OutlineInputBorder(),
+    ),
+  ),
+],
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text(
@@ -575,10 +752,11 @@ class _InspectionExecutionScreenState
                         style: TextStyle(fontSize: 13),
                       ),
                       value: _specificationCompliant,
-                      onChanged: isEditable
-                          ? (v) =>
-                              setState(() => _specificationCompliant = v)
-                          : null,
+                      onChanged:
+                          isEditable
+                              ? (v) =>
+                                  setState(() => _specificationCompliant = v)
+                              : null,
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
@@ -587,10 +765,11 @@ class _InspectionExecutionScreenState
                         style: TextStyle(fontSize: 13),
                       ),
                       value: _packingStandardCompliant,
-                      onChanged: isEditable
-                          ? (v) =>
-                              setState(() => _packingStandardCompliant = v)
-                          : null,
+                      onChanged:
+                          isEditable
+                              ? (v) =>
+                                  setState(() => _packingStandardCompliant = v)
+                              : null,
                     ),
                     TextField(
                       controller: _abnormalitiesCtrl,
@@ -607,8 +786,9 @@ class _InspectionExecutionScreenState
                             controller: _receivedCtrl,
                             enabled: isEditable,
                             keyboardType: TextInputType.number,
-                            decoration:
-                                const InputDecoration(labelText: 'Received'),
+                            decoration: const InputDecoration(
+                              labelText: 'Received',
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -617,8 +797,9 @@ class _InspectionExecutionScreenState
                             controller: _acceptedCtrl,
                             enabled: isEditable,
                             keyboardType: TextInputType.number,
-                            decoration:
-                                const InputDecoration(labelText: 'Accepted'),
+                            decoration: const InputDecoration(
+                              labelText: 'Accepted',
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -627,8 +808,9 @@ class _InspectionExecutionScreenState
                             controller: _rejectedCtrl,
                             enabled: isEditable,
                             keyboardType: TextInputType.number,
-                            decoration:
-                                const InputDecoration(labelText: 'Rejected'),
+                            decoration: const InputDecoration(
+                              labelText: 'Rejected',
+                            ),
                           ),
                         ),
                       ],
@@ -639,19 +821,21 @@ class _InspectionExecutionScreenState
                       decoration: const InputDecoration(
                         labelText: 'Inspection Decision',
                       ),
-                      items: InspectionDecision.values
-                          .map(
-                            (d) => DropdownMenuItem(
-                              value: d,
-                              child: Text(d.label),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: isEditable
-                          ? (v) {
-                              if (v != null) setState(() => _decision = v);
-                            }
-                          : null,
+                      items:
+                          InspectionDecision.values
+                              .map(
+                                (d) => DropdownMenuItem(
+                                  value: d,
+                                  child: Text(d.label),
+                                ),
+                              )
+                              .toList(),
+                      onChanged:
+                          isEditable
+                              ? (v) {
+                                if (v != null) setState(() => _decision = v);
+                              }
+                              : null,
                     ),
                     const SizedBox(height: 10),
                     TextField(
@@ -673,18 +857,19 @@ class _InspectionExecutionScreenState
                   padding: const EdgeInsets.all(12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: _validationErrors
-                        .map(
-                          (e) => Text(
-                            '• $e',
-                            style: const TextStyle(
-                              color: AppColors.crimsonText,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        )
-                        .toList(),
+                    children:
+                        _validationErrors
+                            .map(
+                              (e) => Text(
+                                'â€¢ $e',
+                                style: const TextStyle(
+                                  color: AppColors.crimsonText,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            )
+                            .toList(),
                   ),
                 ),
               ),
@@ -692,9 +877,10 @@ class _InspectionExecutionScreenState
             if (isEditable) ...[
               const SizedBox(height: 12),
               ElevatedButton.icon(
-                onPressed: _isSubmitting
-                    ? null
-                    : () => _submit(
+                onPressed:
+                    _isSubmitting
+                        ? null
+                        : () => _submit(
                           record,
                           dispatchedQuantity: shipment?.dispatchedQuantity,
                         ),
@@ -741,23 +927,52 @@ class _InspectionExecutionScreenState
                         ),
                       )
                     else
-                      ...record.evidence.map(
-                        (ev) => ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            '${ev.localFilePath} (${ev.mimeType})',
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
+                      ...record.evidence.map((ev) {
+                        final imageFile = File(ev.localFilePath);
+                        final fileName =
+                            ev.localFilePath.split(Platform.pathSeparator).last;
+
+                        return Card(
+                          margin: const EdgeInsets.symmetric(vertical: 5),
+                          child: ListTile(
+                            onTap: () => _openEvidenceImage(ev),
+                            contentPadding: const EdgeInsets.all(8),
+                            leading: ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.file(
+                                imageFile,
+                                width: 64,
+                                height: 64,
+                                fit: BoxFit.cover,
+                                errorBuilder:
+                                    (context, error, stackTrace) => Container(
+                                      width: 64,
+                                      height: 64,
+                                      color: Colors.black12,
+                                      child: const Icon(
+                                        Icons.broken_image_outlined,
+                                        size: 28,
+                                      ),
+                                    ),
+                              ),
                             ),
+                            title: Text(
+                              ev.caption.isEmpty
+                                  ? 'Inspection evidence'
+                                  : ev.caption,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '$fileName\n${ev.capturedBy} · ${DateFormatter.dateTime(ev.capturedAt)} · ${ev.mimeType}',
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            trailing: const Icon(Icons.open_in_full, size: 18),
                           ),
-                          subtitle: Text(
-                            '${ev.caption} · ${ev.capturedBy} · ${DateFormatter.dateTime(ev.capturedAt)}',
-                            style: const TextStyle(fontSize: 11.5),
-                          ),
-                        ),
-                      ),
+                        );
+                      }),
                   ],
                 ),
               ),
@@ -786,7 +1001,7 @@ class _InspectionExecutionScreenState
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${q.quantity} ${q.unit} · Status: ${q.dispositionStatus} · Zone: ${q.quarantineZoneCode}',
+                              '${q.quantity} ${q.unit} Â· Status: ${q.dispositionStatus} Â· Zone: ${q.quarantineZoneCode}',
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
@@ -802,10 +1017,11 @@ class _InspectionExecutionScreenState
                                 quarantineZones.isNotEmpty) ...[
                               const SizedBox(height: 8),
                               OutlinedButton(
-                                onPressed: () => _showAssignQuarantineDialog(
-                                  q,
-                                  quarantineZones,
-                                ),
+                                onPressed:
+                                    () => _showAssignQuarantineDialog(
+                                      q,
+                                      quarantineZones,
+                                    ),
                                 child: const Text('Assign Quarantine Zone'),
                               ),
                             ],

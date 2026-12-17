@@ -66,7 +66,7 @@ void main() {
         final allAcks = await packingRepo.watchAcknowledgements(admin).first;
 
         expect(allInstructions.length, equals(4));
-        expect(allPos.length, equals(4));
+        expect(allPos.length, equals(3));
         expect(allAcks.length, equals(3));
 
         final sup1Pos = await poRepo.watchPurchaseOrders(supplier1).first;

@@ -1,5 +1,5 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:materialiq/app.dart';
@@ -12,6 +12,7 @@ import 'package:materialiq/database/app_database.dart';
 import 'package:materialiq/domain/models/domain_models.dart';
 import 'package:materialiq/router/app_router.dart';
 import 'package:materialiq/router/route_paths.dart';
+import 'package:materialiq/services/evidence/local_evidence_picker.dart';
 
 void main() {
   Future<AppDatabase> openAndSeed() async {
@@ -41,9 +42,25 @@ void main() {
         await tester.runAsync(() async => db = await openAndSeed());
 
         try {
+          final container = ProviderContainer(
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              localEvidencePickerProvider.overrideWithValue(
+                ManualMetadataEvidencePicker(),
+              ),
+            ],
+          );
+          addTearDown(container.dispose);
+
+          await tester.runAsync(
+            () => container
+                .read(sessionControllerProvider.notifier)
+                .switchRole(UserRole.qualityInspector),
+          );
+
           await tester.pumpWidget(
-            ProviderScope(
-              overrides: [appDatabaseProvider.overrideWithValue(db)],
+            UncontrolledProviderScope(
+              container: container,
               child: const MaterialiqApp(),
             ),
           );
@@ -53,7 +70,7 @@ void main() {
           await pumpFrames(tester);
 
           // Navigate to QC Queue
-          await tester.tap(find.text('QC Queue'));
+          await tester.tap(find.text('Inspections'));
           await pumpFrames(tester);
 
           expect(find.text('Incoming Quality Inspection'), findsOneWidget);
@@ -69,6 +86,54 @@ void main() {
             findsOneWidget,
           );
           expect(find.text('Submit Inspection'), findsOneWidget);
+          // Verify physical damage switch is visible and interactive.
+final damageSwitchFinder = find.widgetWithText(
+  SwitchListTile,
+  'Physical damage observed',
+);
+
+expect(damageSwitchFinder, findsOneWidget);
+
+final initialDamageSwitch = tester.widget<SwitchListTile>(
+  damageSwitchFinder,
+);
+
+expect(initialDamageSwitch.onChanged, isNotNull);
+
+await tester.ensureVisible(damageSwitchFinder);
+await tester.tap(damageSwitchFinder);
+await tester.pump();
+
+expect(
+  tester.widget<SwitchListTile>(damageSwitchFinder).value,
+  !initialDamageSwitch.value,
+);
+          // Attach evidence and verify immediate UI refresh.
+          await tester.ensureVisible(find.text('Add Evidence'));
+          await pumpFrames(tester);
+          await tester.tap(find.text('Add Evidence'));
+          await pumpFrames(tester);
+
+          await tester.enterText(
+            find.widgetWithText(TextField, 'Local File Path / Filename'),
+            '/local/evidence/qc-dock02.jpg',
+          );
+          await tester.enterText(
+            find.widgetWithText(TextField, 'Caption'),
+            'Packaging condition at Dock 02',
+          );
+
+          tester.testTextInput.hide();
+          await tester.pump();
+          await tester.tap(find.text('Attach'));
+          await pumpFrames(tester, count: 10);
+
+          expect(find.textContaining('qc-dock02.jpg'), findsOneWidget);
+          expect(
+            find.textContaining('Packaging condition at Dock 02'),
+            findsOneWidget,
+          );
+          expect(find.text('Evidence attached successfully.'), findsOneWidget);
 
           await tester.tap(find.text('Submit Inspection'));
           await pumpFrames(tester);
@@ -120,7 +185,7 @@ void main() {
           await pumpFrames(tester);
 
           // Scan SHP-2026-0894 (inspectionPending) as Warehouse Operator -> no Open QC button
-          await tester.tap(find.text('Scan QR'));
+          await tester.tap(find.text('Scan'));
           await pumpFrames(tester);
           await tester.enterText(find.byType(TextField), 'SHP-2026-0894');
           await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -140,7 +205,7 @@ void main() {
           );
           await pumpFrames(tester);
 
-          await tester.tap(find.text('Scan QR'));
+          await tester.tap(find.text('Scan'));
           await pumpFrames(tester);
           await tester.enterText(
             find.byType(TextField).first,
@@ -169,28 +234,31 @@ void main() {
       },
     );
 
-    test('blocks supplier role from /inspections and /inspections/:id routes', () {
-      const supplier = UserProfile(
-        id: 'USR-005',
-        name: 'Supplier User',
-        role: UserRole.supplier,
-        title: 'Dispatch',
-        facilityId: 'SUP-FAC-01',
-        facilityName: 'Supplier',
-        employeeCode: 'SUP-01',
-        supplierId: 'SUP-01',
-      );
-      expect(
-        evaluateRouteRedirect(supplier, RoutePaths.inspections),
-        equals(RoutePaths.supplierHome),
-      );
-      expect(
-        evaluateRouteRedirect(
-          supplier,
-          RoutePaths.inspectionDetail('INS-2026-0415'),
-        ),
-        equals(RoutePaths.supplierHome),
-      );
-    });
+    test(
+      'blocks supplier role from /inspections and /inspections/:id routes',
+      () {
+        const supplier = UserProfile(
+          id: 'USR-005',
+          name: 'Supplier User',
+          role: UserRole.supplier,
+          title: 'Dispatch',
+          facilityId: 'SUP-FAC-01',
+          facilityName: 'Supplier',
+          employeeCode: 'SUP-01',
+          supplierId: 'SUP-01',
+        );
+        expect(
+          evaluateRouteRedirect(supplier, RoutePaths.inspections),
+          equals(RoutePaths.supplierHome),
+        );
+        expect(
+          evaluateRouteRedirect(
+            supplier,
+            RoutePaths.inspectionDetail('INS-2026-0415'),
+          ),
+          equals(RoutePaths.supplierHome),
+        );
+      },
+    );
   });
 }

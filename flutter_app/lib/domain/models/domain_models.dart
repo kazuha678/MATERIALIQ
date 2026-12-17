@@ -594,6 +594,7 @@ class InspectionRecord {
     this.packingSnapshotJson = '{}',
     this.packingStandardCompliant = true,
     this.packingAbnormalities = '',
+    this.physicalDamageReason = '',
     this.evidence = const [],
     this.version = 1,
     this.syncStatus = SyncStatus.synced,
@@ -623,6 +624,7 @@ class InspectionRecord {
   final String packingSnapshotJson;
   final bool packingStandardCompliant;
   final String packingAbnormalities;
+  final String physicalDamageReason;
   final List<InspectionEvidence> evidence;
   final int version;
   final SyncStatus syncStatus;

@@ -30,6 +30,8 @@ class InspectionRecordsTable extends Table {
       text().withDefault(const Constant('unchecked'))();
   BoolColumn get physicalDamageObserved =>
       boolean().withDefault(const Constant(false))();
+      TextColumn get physicalDamageReason =>
+    text().withDefault(const Constant(''))();
   BoolColumn get specificationCompliant =>
       boolean().withDefault(const Constant(false))();
   BoolColumn get packingStandardCompliant =>

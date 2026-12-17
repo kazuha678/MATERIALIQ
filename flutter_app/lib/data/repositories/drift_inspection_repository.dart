@@ -85,6 +85,7 @@ InspectionRecord _mapInspection(
     packingSnapshotJson: r.packingSnapshotJson,
     packingStandardCompliant: r.packingStandardCompliant,
     packingAbnormalities: r.packingAbnormalities,
+    physicalDamageReason: r.physicalDamageReason,
     evidence: evidence,
     version: r.version,
     syncStatus: SyncStatus.fromKey(r.syncStatus),
@@ -115,7 +116,7 @@ class DriftInspectionRepository implements InspectionRepository {
     this._db, {
     NotificationDispatchGateway? notificationGateway,
   }) : _notificationGateway =
-            notificationGateway ?? MockNotificationDispatchGateway();
+           notificationGateway ?? MockNotificationDispatchGateway();
 
   final AppDatabase _db;
   final NotificationDispatchGateway _notificationGateway;
@@ -150,11 +151,14 @@ class DriftInspectionRepository implements InspectionRepository {
 
   @override
   Stream<List<InspectionRecord>> watchInspections(UserProfile actor) {
-    final scopedSupplierId =
-        actor.role == UserRole.supplier ? (actor.supplierId ?? '') : null;
+    if (actor.role == UserRole.supplier) {
+      return _db.inspectionDao
+          .watchInspections(scopedSupplierId: actor.supplierId ?? '')
+          .asyncMap(_attachEvidence);
+    }
 
     return _db.inspectionDao
-        .watchInspections(scopedSupplierId: scopedSupplierId)
+        .watchInspectionsForFacility(facilityId: actor.facilityId)
         .asyncMap(_attachEvidence);
   }
 
@@ -165,7 +169,13 @@ class DriftInspectionRepository implements InspectionRepository {
   ) async {
     final row = await _db.inspectionDao.getInspectionById(inspectionId);
     if (row == null) return null;
-    RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
+
+    if (actor.role == UserRole.supplier) {
+      RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
+    } else if (row.facilityId != actor.facilityId) {
+      return null;
+    }
+
     final evRows = await _db.inspectionDao.getEvidenceForInspection(row.id);
     return _mapInspection(row, evidence: evRows.map(_mapEvidence).toList());
   }
@@ -183,20 +193,43 @@ class DriftInspectionRepository implements InspectionRepository {
     );
 
     return _db.transaction(() async {
-      final existing =
-          await _db.inspectionDao.getInspectionByShipmentId(shipmentId);
+      final existing = await _db.inspectionDao.getInspectionByShipmentId(
+        shipmentId,
+      );
       if (existing != null) {
-        final evRows =
-            await _db.inspectionDao.getEvidenceForInspection(existing.id);
+        if (actor.role == UserRole.supplier) {
+          RoleSecurityGuard.assertSupplierOwnership(actor, existing.supplierId);
+        } else if (existing.facilityId != actor.facilityId) {
+          throw const DomainValidationException([
+            'Inspection record not found in your facility.',
+          ]);
+        }
+        final evRows = await _db.inspectionDao.getEvidenceForInspection(
+          existing.id,
+        );
         return _mapInspection(
           existing,
           evidence: evRows.map(_mapEvidence).toList(),
         );
       }
 
-      final shipRow = await _db.shipmentDao.getShipmentById(shipmentId);
+      final isSupplier = actor.role == UserRole.supplier;
+      final shipRow = await _db.shipmentDao.getShipmentById(
+        shipmentId,
+        scopedSupplierId: isSupplier ? actor.supplierId ?? '' : null,
+        facilityId: isSupplier ? null : actor.facilityId,
+      );
       if (shipRow == null) {
-        throw const DomainValidationException(['Shipment not found.']);
+        throw const DomainValidationException([
+          'Shipment not found in your facility.',
+        ]);
+      }
+      if (actor.role == UserRole.supplier) {
+        RoleSecurityGuard.assertSupplierOwnership(actor, shipRow.supplierId);
+      } else if (shipRow.facilityId != actor.facilityId) {
+        throw const DomainValidationException([
+          'Shipment not found in your facility.',
+        ]);
       }
 
       final currentStage = ShipmentStage.fromKey(shipRow.stage);
@@ -207,14 +240,16 @@ class DriftInspectionRepository implements InspectionRepository {
         );
       }
 
-      final matRow =
-          await _db.purchaseOrderDao.getMaterialById(shipRow.materialId);
+      final matRow = await _db.purchaseOrderDao.getMaterialById(
+        shipRow.materialId,
+      );
       if (matRow == null) {
         throw const DomainValidationException(['Material not found.']);
       }
 
-      final instrRow = await _db.packingStandardsDao
-          .getPackingInstructionById(matRow.packingInstructionId);
+      final instrRow = await _db.packingStandardsDao.getPackingInstructionById(
+        matRow.packingInstructionId,
+      );
       if (instrRow == null) {
         throw const DomainValidationException([
           'Approved packing instruction not found for material.',
@@ -247,15 +282,21 @@ class DriftInspectionRepository implements InspectionRepository {
           currentStage,
           ShipmentStage.inspectionPending,
         );
-        await _db.shipmentDao.updateShipment(
+        final updatedCount = await _db.shipmentDao.updateShipment(
           shipmentId,
-          ShipmentsTableCompanion(
+          facilityId: shipRow.facilityId,
+          companion: ShipmentsTableCompanion(
             stage: Value(ShipmentStage.inspectionPending.name),
             version: Value(shipRow.version + 1),
             updatedAt: Value(now),
             syncStatus: Value(SyncStatus.pendingUpdate.key),
           ),
         );
+        if (updatedCount != 1) {
+          throw const DomainValidationException([
+            'Shipment could not be updated in your facility.',
+          ]);
+        }
         await _db.shipmentDao.insertCheckpoint(
           ShipmentCheckpointsTableCompanion.insert(
             eventId: '${eventId}_CHK_QC',
@@ -356,6 +397,7 @@ class DriftInspectionRepository implements InspectionRepository {
     required List<InspectionChecklistItem> checklist,
     bool packingStandardCompliant = true,
     String packingAbnormalities = '',
+    String physicalDamageReason = '',
   }) async {
     RoleSecurityGuard.assertPermission(
       actor,
@@ -368,6 +410,13 @@ class DriftInspectionRepository implements InspectionRepository {
       if (row == null) {
         throw const DomainValidationException(['Inspection record not found.']);
       }
+      if (actor.role == UserRole.supplier) {
+        RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
+      } else if (row.facilityId != actor.facilityId) {
+        throw const DomainValidationException([
+          'Inspection record not found in your facility.',
+        ]);
+      }
 
       if (InspectionDecision.fromKey(row.decision) !=
           InspectionDecision.pending) {
@@ -376,9 +425,47 @@ class DriftInspectionRepository implements InspectionRepository {
         );
       }
 
-      final shipRow = await _db.shipmentDao.getShipmentById(row.shipmentId);
+      final isSupplier = actor.role == UserRole.supplier;
+      final shipRow = await _db.shipmentDao.getShipmentById(
+        row.shipmentId,
+        scopedSupplierId: isSupplier ? actor.supplierId ?? '' : null,
+        facilityId: isSupplier ? null : actor.facilityId,
+      );
       if (shipRow == null) {
         throw const DomainValidationException(['Linked shipment not found.']);
+      }
+      if (row.facilityId != shipRow.facilityId) {
+        throw const DomainValidationException([
+          'Inspection and linked shipment belong to different facilities.',
+        ]);
+      }
+      if (actor.role == UserRole.supplier) {
+        RoleSecurityGuard.assertSupplierOwnership(actor, shipRow.supplierId);
+      } else if (shipRow.facilityId != actor.facilityId) {
+        throw const DomainValidationException([
+          'Linked shipment not found in your facility.',
+        ]);
+      }
+
+      if (row.materialId != shipRow.materialId) {
+        throw const DomainValidationException([
+          'Inspection material does not match the linked shipment.',
+        ]);
+      }
+      if (row.supplierId != shipRow.supplierId) {
+        throw const DomainValidationException([
+          'Inspection supplier does not match the linked shipment.',
+        ]);
+      }
+      if (row.shipmentRef != shipRow.shipmentRef) {
+        throw const DomainValidationException([
+          'Inspection shipment reference does not match the linked shipment.',
+        ]);
+      }
+      if (row.expectedQuantity != shipRow.expectedQuantity) {
+        throw const DomainValidationException([
+          'Inspection expected quantity does not match the linked shipment.',
+        ]);
       }
 
       final check = validateInspectionSubmission(
@@ -394,6 +481,8 @@ class DriftInspectionRepository implements InspectionRepository {
         specificationCompliant: specificationCompliant,
         packingStandardCompliant: packingStandardCompliant,
         packingAbnormalities: packingAbnormalities,
+        physicalDamageObserved: physicalDamageObserved,
+        physicalDamageReason: physicalDamageReason,
       );
       if (!check.valid) {
         throw DomainValidationException(check.errors);
@@ -433,9 +522,11 @@ class DriftInspectionRepository implements InspectionRepository {
         );
       }
 
-      await _db.inspectionDao.updateInspection(
-        inspectionId,
-        InspectionRecordsTableCompanion(
+      final updatedInspectionCount = await _db.inspectionDao.updateInspection(
+        id: inspectionId,
+        facilityId: row.facilityId,
+        expectedVersion: row.version,
+        companion: InspectionRecordsTableCompanion(
           receivedQuantity: Value(receivedQuantity),
           acceptedQuantity: Value(acceptedQuantity),
           rejectedQuantity: Value(rejectedQuantity),
@@ -444,6 +535,7 @@ class DriftInspectionRepository implements InspectionRepository {
           specificationCompliant: Value(specificationCompliant),
           packingStandardCompliant: Value(packingStandardCompliant),
           packingAbnormalities: Value(packingAbnormalities.trim()),
+          physicalDamageReason: Value(physicalDamageReason.trim()),
           decision: Value(decision.name),
           rejectionReason: Value(rejectionReason.trim()),
           inspectorName: Value(actor.name),
@@ -454,9 +546,16 @@ class DriftInspectionRepository implements InspectionRepository {
         ),
       );
 
-      await _db.shipmentDao.updateShipment(
+      if (updatedInspectionCount != 1) {
+        throw const DomainValidationException([
+          'Inspection could not be updated. It may have changed or is outside your facility.',
+        ]);
+      }
+
+      final updatedShipmentCount = await _db.shipmentDao.updateShipment(
         shipRow.id,
-        ShipmentsTableCompanion(
+        facilityId: shipRow.facilityId,
+        companion: ShipmentsTableCompanion(
           stage: Value(nextShipmentStage.name),
           acceptedQuantity: Value(acceptedQuantity),
           rejectedQuantity: Value(rejectedQuantity),
@@ -465,6 +564,11 @@ class DriftInspectionRepository implements InspectionRepository {
           syncStatus: Value(SyncStatus.pendingUpdate.key),
         ),
       );
+      if (updatedShipmentCount != 1) {
+        throw const DomainValidationException([
+          'Shipment could not be updated in your facility.',
+        ]);
+      }
 
       await _db.shipmentDao.insertCheckpoint(
         ShipmentCheckpointsTableCompanion.insert(
@@ -478,7 +582,67 @@ class DriftInspectionRepository implements InspectionRepository {
               'QC ${decision.label}: $acceptedQuantity accepted, $rejectedQuantity rejected.',
         ),
       );
+      // Create accepted inventory in the staging bay.
+      if (acceptedQuantity > 0) {
+        final stagingLocation = await _db.warehouseDao.getWarehouseLocationById(
+          'LOC-STG-01',
+          facilityId: row.facilityId,
+        );
 
+        if (stagingLocation == null ||
+            !stagingLocation.isActive ||
+            stagingLocation.facilityId != row.facilityId ||
+            stagingLocation.zoneType != WarehouseZoneType.staging.name) {
+          throw const DomainValidationException([
+            'The configured staging location LOC-STG-01 is unavailable or invalid.',
+          ]);
+        }
+
+        final lotId = IdGenerator.prefixedId('LOT');
+
+        await _db
+            .into(_db.inventoryLotsTable)
+            .insert(
+              InventoryLotsTableCompanion.insert(
+                id: lotId,
+                inspectionId: row.id,
+                materialId: row.materialId,
+                shipmentId: row.shipmentId,
+                shipmentRef: row.shipmentRef,
+                facilityId: row.facilityId,
+                locationId: stagingLocation.id,
+                locationCode: stagingLocation.code,
+                quantity: acceptedQuantity,
+                unit: shipRow.unit,
+                updatedAt: now,
+                discrepancyNote: Value(
+                  packingAbnormalities.trim().isEmpty
+                      ? null
+                      : packingAbnormalities.trim(),
+                ),
+                syncStatus: Value(SyncStatus.pendingCreate.key),
+              ),
+            );
+
+        await _db.warehouseDao.insertStockMovement(
+          StockMovementsTableCompanion.insert(
+            eventId: '${eventId}_STOCK_RECEIVED',
+            materialId: row.materialId,
+            shipmentId: row.shipmentId,
+            shipmentRef: row.shipmentRef,
+            facilityId: row.facilityId,
+            fromLocationCode: 'INBOUND_RECEIVING',
+            toLocationCode: stagingLocation.code,
+            quantityDelta: acceptedQuantity,
+            unit: shipRow.unit,
+            movementType: MovementType.receiving.name,
+            performedBy: actor.name,
+            occurredAt: now,
+            note: 'Accepted quantity received after QC inspection.',
+            lotId: Value(lotId),
+          ),
+        );
+      }
       if (rejectedQuantity > 0) {
         await _db.inspectionDao.insertQuarantineRecord(
           QuarantineRecordsTableCompanion.insert(
@@ -541,9 +705,13 @@ class DriftInspectionRepository implements InspectionRepository {
       }
 
       final saved = await _db.inspectionDao.getInspectionById(inspectionId);
-      final evRows =
-          await _db.inspectionDao.getEvidenceForInspection(inspectionId);
-      return _mapInspection(saved!, evidence: evRows.map(_mapEvidence).toList());
+      final evRows = await _db.inspectionDao.getEvidenceForInspection(
+        inspectionId,
+      );
+      return _mapInspection(
+        saved!,
+        evidence: evRows.map(_mapEvidence).toList(),
+      );
     });
 
     // Post-transaction mockable notification dispatch (never inside DB transaction).
@@ -587,6 +755,13 @@ class DriftInspectionRepository implements InspectionRepository {
       final row = await _db.inspectionDao.getInspectionById(inspectionId);
       if (row == null) {
         throw const DomainValidationException(['Inspection record not found.']);
+      }
+      if (actor.role == UserRole.supplier) {
+        RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
+      } else if (row.facilityId != actor.facilityId) {
+        throw const DomainValidationException([
+          'Inspection record not found in your facility.',
+        ]);
       }
 
       final now = DateTime.now().toUtc();
@@ -638,7 +813,8 @@ class DriftInspectionRepository implements InspectionRepository {
           entityType: 'Inspection',
           entityId: row.id,
           entityRef: row.inspectionRef,
-          details: 'Attached local evidence ($mimeType) to ${row.inspectionRef}.',
+          details:
+              'Attached local evidence ($mimeType) to ${row.inspectionRef}.',
         ),
       );
 
@@ -662,8 +838,8 @@ class DriftInspectionRepository implements InspectionRepository {
       (p) => p.canViewInternalQuarantine,
       'view internal quarantine records',
     );
-    return _db.inspectionDao
-        .watchQuarantineRecords()
+    return _db.warehouseDao
+        .watchQuarantineRecords(facilityId: actor.facilityId)
         .map((rows) => rows.map(_mapQuarantine).toList());
   }
 
@@ -679,7 +855,9 @@ class DriftInspectionRepository implements InspectionRepository {
       actor,
       (p) =>
           p.canViewInternalQuarantine &&
-          (p.canSubmitInspection || p.canAssignPutaway || p.canApproveAdjustments),
+          (p.canSubmitInspection ||
+              p.canAssignPutaway ||
+              p.canApproveAdjustments),
       'assign quarantine zone and disposition',
     );
 
@@ -696,15 +874,19 @@ class DriftInspectionRepository implements InspectionRepository {
     }
 
     return _db.transaction(() async {
-      final all = await _db.inspectionDao.watchQuarantineRecords().first;
+      final facilityRecords =
+          await _db.warehouseDao
+              .watchQuarantineRecords(facilityId: actor.facilityId)
+              .first;
+
       final existing =
-          all.where((q) => q.id == quarantineId).firstOrNull;
+          facilityRecords.where((q) => q.id == quarantineId).firstOrNull;
+
       if (existing == null) {
         throw const DomainValidationException(['Quarantine record not found.']);
       }
 
-      final locations =
-          await _db.masterDataDao.watchStorageLocations().first;
+      final locations = await _db.masterDataDao.watchStorageLocations().first;
       final validZone = locations.any(
         (loc) =>
             loc.code == quarantineZoneCode.trim() &&
@@ -740,13 +922,20 @@ class DriftInspectionRepository implements InspectionRepository {
         );
       }
 
-      await _db.inspectionDao.updateQuarantineDisposition(
+      final updatedCount = await _db.inspectionDao.updateQuarantineDisposition(
         id: quarantineId,
+        facilityId: actor.facilityId,
         dispositionStatus: dispositionStatus,
         quarantineZoneCode: quarantineZoneCode.trim(),
         nextVersion: existing.version + 1,
         syncStatus: SyncStatus.pendingUpdate.key,
       );
+
+      if (updatedCount != 1) {
+        throw const DomainValidationException([
+          'Quarantine record not found in your facility or was not updated.',
+        ]);
+      }
 
       await _db.masterDataDao.insertAuditEvent(
         AuditEventsTableCompanion.insert(
@@ -768,7 +957,10 @@ class DriftInspectionRepository implements InspectionRepository {
       );
 
       final updatedRows =
-          await _db.inspectionDao.watchQuarantineRecords().first;
+          await _db.warehouseDao
+              .watchQuarantineRecords(facilityId: actor.facilityId)
+              .first;
+
       return _mapQuarantine(
         updatedRows.firstWhere((q) => q.id == quarantineId),
       );

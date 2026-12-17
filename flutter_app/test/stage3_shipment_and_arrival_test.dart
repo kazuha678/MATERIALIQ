@@ -43,7 +43,12 @@ void main() {
   late DriftShipmentRepository shipmentRepo;
   late _SpyTatGateway spyTatGateway;
 
-  UserProfile userFor(UserRole role, {String? supplierId}) {
+  UserProfile userFor(
+    UserRole role, {
+    String? supplierId,
+    String? facilityId,
+    String? facilityName,
+  }) {
     final base = SyntheticSeedData.demoUsers.firstWhere((u) => u.role == role);
     if (role == UserRole.supplier && supplierId != null) {
       final sup = SyntheticSeedData.suppliers.firstWhere(
@@ -60,6 +65,18 @@ void main() {
         supplierId: sup.id,
       );
     }
+    if (facilityId != null) {
+      return UserProfile(
+        id: base.id,
+        name: base.name,
+        role: base.role,
+        title: base.title,
+        facilityId: facilityId,
+        facilityName: facilityName ?? base.facilityName,
+        employeeCode: base.employeeCode,
+        supplierId: base.supplierId,
+      );
+    }
     return base;
   }
 
@@ -72,6 +89,8 @@ void main() {
     String poNumber = 'PO-AL-2026-7734',
     String supplierId = 'SUP-01',
     String materialId = 'MAT-103',
+    String facilityId = 'FAC-HSR-02',
+    String destinationFacility = 'Hosur Chassis Plant (Plant 2)',
   }) {
     final dispatch = DateTime.utc(2026, 12, 2, 8, 0);
     return Shipment(
@@ -80,8 +99,8 @@ void main() {
       poId: poId,
       poNumber: poNumber,
       supplierId: supplierId,
-      facilityId: 'FAC-HSR-02',
-      destinationFacility: 'Hosur Chassis Plant (Plant 2)',
+      facilityId: facilityId,
+      destinationFacility: destinationFacility,
       stage: ShipmentStage.dispatched,
       dispatchDate: dispatch,
       expectedDeliveryDate: DateTime.utc(2026, 12, 4, 14, 0),
@@ -119,7 +138,11 @@ void main() {
       'supports multiple partial shipments against one PO and blocks over-dispatch & duplicates',
       () async {
         final supplier1 = userFor(UserRole.supplier, supplierId: 'SUP-01');
-        final admin = userFor(UserRole.administrator);
+        final admin = userFor(
+          UserRole.administrator,
+          facilityId: 'FAC-HSR-02',
+          facilityName: 'Hosur Chassis Plant (Plant 2)',
+        );
 
         // PO-2026-7734 has orderedQuantity = 60 and status = packingAcknowledged
         final part1 = await shipmentRepo.createShipment(
@@ -137,8 +160,10 @@ void main() {
 
         // PO transitioned from packingAcknowledged -> dispatched
         final poRepo = DriftPurchaseOrderRepository(db);
-        final updatedPo =
-            await poRepo.getPurchaseOrderById(supplier1, 'PO-2026-7734');
+        final updatedPo = await poRepo.getPurchaseOrderById(
+          supplier1,
+          'PO-2026-7734',
+        );
         expect(updatedPo!.status, equals(PurchaseOrderStatus.dispatched));
 
         // Second partial shipment (30 PCS) against the same PO succeeds
@@ -249,8 +274,10 @@ void main() {
           arrivalTime: gateIn,
         );
 
-        final arrivedShipment =
-            await shipmentRepo.getShipmentById(warehouseOp, 'SHP-01');
+        final arrivedShipment = await shipmentRepo.getShipmentById(
+          warehouseOp,
+          'SHP-01',
+        );
         expect(arrivedShipment!.stage, equals(ShipmentStage.arrived));
         expect(arrivedShipment.dockBay, equals('Dock 03'));
         expect(arrivedShipment.proofOfDeliveryRef, startsWith('POD-'));
@@ -277,7 +304,10 @@ void main() {
           note: 'Moved to Incoming QC Bay 1.',
         );
         expect(qcReady.stage, equals(ShipmentStage.inspectionPending));
-        expect(qcReady.checkpoints.last.stage, equals(ShipmentStage.inspectionPending));
+        expect(
+          qcReady.checkpoints.last.stage,
+          equals(ShipmentStage.inspectionPending),
+        );
 
         // Update vehicle TAT timestamps: verification start -> complete -> gate exit
         final start = DateTime.utc(2026, 12, 1, 9, 15);
@@ -301,7 +331,12 @@ void main() {
         final queued = await db.syncOutboxDao.getQueuedOperations();
         expect(
           queued.map((e) => e.eventId),
-          containsAll(['EVT-DELAY-01', 'EVT-ARR-01', 'EVT-ADV-QC-01', 'EVT-TAT-01']),
+          containsAll([
+            'EVT-DELAY-01',
+            'EVT-ARR-01',
+            'EVT-ADV-QC-01',
+            'EVT-TAT-01',
+          ]),
         );
       },
     );
@@ -385,11 +420,13 @@ void main() {
         final procurement = userFor(UserRole.procurementOfficer);
 
         // SUP-04 sees only SHP-01; SUP-01 sees 0 seeded shipments
-        final sup4Shipments = await shipmentRepo.watchShipments(supplier4).first;
+        final sup4Shipments =
+            await shipmentRepo.watchShipments(supplier4).first;
         expect(sup4Shipments.length, equals(1));
         expect(sup4Shipments.single.id, equals('SHP-01'));
 
-        final sup1Shipments = await shipmentRepo.watchShipments(supplier1).first;
+        final sup1Shipments =
+            await shipmentRepo.watchShipments(supplier1).first;
         expect(sup1Shipments, isEmpty);
 
         // SUP-01 blocked from reading SUP-04's shipment by ID or QR
@@ -694,11 +731,12 @@ void main() {
           expect(pos.single.id, equals('PO-MIG-V2'));
 
           // Verify Stage 3 tables & indexes exist
-          final masterRows = await migratedDb
-              .customSelect(
-                "SELECT type, name FROM sqlite_master WHERE type IN ('table', 'index')",
-              )
-              .get();
+          final masterRows =
+              await migratedDb
+                  .customSelect(
+                    "SELECT type, name FROM sqlite_master WHERE type IN ('table', 'index')",
+                  )
+                  .get();
           final names = masterRows.map((r) => r.read<String>('name')).toSet();
           expect(
             names,
@@ -736,6 +774,8 @@ void main() {
               poId: 'PO-MIG-V2',
               poNumber: 'PO-AL-MIG-V2',
               materialId: 'MAT-101',
+              facilityId: 'FAC-ENN-01',
+              destinationFacility: 'Ennore Receiving Hub (Plant 1)',
             ),
           );
           expect(created.id, equals('SHP-MIG-01'));

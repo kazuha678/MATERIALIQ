@@ -43,6 +43,19 @@ class MasterDataDaoManager {
 
 mixin _$SyncOutboxDaoMixin on DatabaseAccessor<AppDatabase> {
   $SyncOutboxTableTable get syncOutboxTable => attachedDatabase.syncOutboxTable;
+  $OutboxDeliveriesTableTable get outboxDeliveriesTable =>
+      attachedDatabase.outboxDeliveriesTable;
+  $SuppliersTableTable get suppliersTable => attachedDatabase.suppliersTable;
+  $WarehouseLocationsTableTable get warehouseLocationsTable =>
+      attachedDatabase.warehouseLocationsTable;
+  $MaterialsTableTable get materialsTable => attachedDatabase.materialsTable;
+  $PackingInstructionsTableTable get packingInstructionsTable =>
+      attachedDatabase.packingInstructionsTable;
+  $PurchaseOrdersTableTable get purchaseOrdersTable =>
+      attachedDatabase.purchaseOrdersTable;
+  $ShipmentsTableTable get shipmentsTable => attachedDatabase.shipmentsTable;
+  $InspectionRecordsTableTable get inspectionRecordsTable =>
+      attachedDatabase.inspectionRecordsTable;
   SyncOutboxDaoManager get managers => SyncOutboxDaoManager(this);
 }
 
@@ -53,5 +66,45 @@ class SyncOutboxDaoManager {
       $$SyncOutboxTableTableTableManager(
         _db.attachedDatabase,
         _db.syncOutboxTable,
+      );
+  $$OutboxDeliveriesTableTableTableManager get outboxDeliveriesTable =>
+      $$OutboxDeliveriesTableTableTableManager(
+        _db.attachedDatabase,
+        _db.outboxDeliveriesTable,
+      );
+  $$SuppliersTableTableTableManager get suppliersTable =>
+      $$SuppliersTableTableTableManager(
+        _db.attachedDatabase,
+        _db.suppliersTable,
+      );
+  $$WarehouseLocationsTableTableTableManager get warehouseLocationsTable =>
+      $$WarehouseLocationsTableTableTableManager(
+        _db.attachedDatabase,
+        _db.warehouseLocationsTable,
+      );
+  $$MaterialsTableTableTableManager get materialsTable =>
+      $$MaterialsTableTableTableManager(
+        _db.attachedDatabase,
+        _db.materialsTable,
+      );
+  $$PackingInstructionsTableTableTableManager get packingInstructionsTable =>
+      $$PackingInstructionsTableTableTableManager(
+        _db.attachedDatabase,
+        _db.packingInstructionsTable,
+      );
+  $$PurchaseOrdersTableTableTableManager get purchaseOrdersTable =>
+      $$PurchaseOrdersTableTableTableManager(
+        _db.attachedDatabase,
+        _db.purchaseOrdersTable,
+      );
+  $$ShipmentsTableTableTableManager get shipmentsTable =>
+      $$ShipmentsTableTableTableManager(
+        _db.attachedDatabase,
+        _db.shipmentsTable,
+      );
+  $$InspectionRecordsTableTableTableManager get inspectionRecordsTable =>
+      $$InspectionRecordsTableTableTableManager(
+        _db.attachedDatabase,
+        _db.inspectionRecordsTable,
       );
 }

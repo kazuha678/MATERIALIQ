@@ -90,6 +90,246 @@ void main() {
     });
 
     test(
+      'database trigger rejects shipment update that invalidates inspection',
+      () async {
+        await expectLater(
+          db.customStatement(
+            "UPDATE shipments_table "
+            "SET facility_id = 'FAC-HSR-02' "
+            "WHERE id = 'SHP-02'",
+          ),
+          throwsA(anything),
+        );
+
+        final shipment =
+            await db
+                .customSelect(
+                  "SELECT facility_id FROM shipments_table WHERE id = 'SHP-02'",
+                )
+                .getSingle();
+
+        expect(
+          shipment.read<String>('facility_id'),
+          StorageLocations.defaultFacilityId,
+        );
+      },
+    );
+    test(
+      'database trigger rejects inspection insert with mismatched material',
+      () async {
+        await expectLater(
+          db.customStatement('''
+            INSERT INTO inspection_records_table (
+              id, inspection_ref, shipment_id, shipment_ref,
+              material_id, supplier_id, facility_id,
+              packing_instruction_id, packing_snapshot_json,
+              expected_quantity, received_quantity,
+              accepted_quantity, rejected_quantity,
+              inspector_name, checklist_json, created_at
+            )
+            SELECT
+              'INS-INVALID-INSERT',
+              'INS-INVALID-INSERT',
+              shipment_id,
+              shipment_ref,
+              'MAT-104',
+              supplier_id,
+              facility_id,
+              packing_instruction_id,
+              packing_snapshot_json,
+              expected_quantity,
+              received_quantity,
+              accepted_quantity,
+              rejected_quantity,
+              inspector_name,
+              checklist_json,
+              created_at
+            FROM inspection_records_table
+            WHERE id = 'INS-2026-0415'
+            '''),
+          throwsA(anything),
+        );
+
+        final inserted =
+            await db
+                .customSelect(
+                  "SELECT COUNT(*) AS total FROM inspection_records_table "
+                  "WHERE id = 'INS-INVALID-INSERT'",
+                )
+                .getSingle();
+
+        expect(inserted.read<int>('total'), 0);
+      },
+    );
+
+    test(
+      'database trigger rejects inspection update with mismatched material',
+      () async {
+        await expectLater(
+          db.customStatement(
+            "UPDATE inspection_records_table "
+            "SET material_id = 'MAT-104' "
+            "WHERE id = 'INS-2026-0415'",
+          ),
+          throwsA(anything),
+        );
+
+        final inspection =
+            await db
+                .customSelect(
+                  "SELECT material_id FROM inspection_records_table "
+                  "WHERE id = 'INS-2026-0415'",
+                )
+                .getSingle();
+
+        expect(inspection.read<String>('material_id'), 'MAT-102');
+      },
+    );
+    test(
+      'rejects inspection submission when linked shipment belongs to another facility',
+      () async {
+        final qc = userFor(UserRole.qualityInspector);
+        final inspection = await inspectionRepo.getInspectionById(
+          qc,
+          'INS-2026-0415',
+        );
+        expect(inspection, isNotNull);
+
+        final stockBefore = await db.select(db.stockMovementsTable).get();
+        final quarantineBefore =
+            await db.select(db.quarantineRecordsTable).get();
+        final outboxBefore = await db.syncOutboxDao.getQueuedOperations();
+
+        await db.customStatement(
+          'DROP TRIGGER IF EXISTS shipment_relationship_update',
+        );
+        await db.customStatement(
+          "UPDATE shipments_table SET facility_id = 'FAC-HSR-02' WHERE id = 'SHP-02'",
+        );
+
+        await expectLater(
+          inspectionRepo.submitInspection(
+            actor: qc,
+            eventId: 'EVT-5B-CROSS-FACILITY-SHIPMENT',
+            inspectionId: inspection!.id,
+            receivedQuantity: 18,
+            acceptedQuantity: 18,
+            rejectedQuantity: 0,
+            packagingCondition: PackagingCondition.intact,
+            physicalDamageObserved: false,
+            specificationCompliant: true,
+            decision: InspectionDecision.accepted,
+            rejectionReason: '',
+            checklist: passAll(inspection.checklist),
+          ),
+          throwsA(isA<DomainValidationException>()),
+        );
+
+        final inspectionAfter = await inspectionRepo.getInspectionById(
+          qc,
+          inspection.id,
+        );
+        expect(inspectionAfter!.decision, InspectionDecision.pending);
+        expect(
+          await db.select(db.stockMovementsTable).get(),
+          hasLength(stockBefore.length),
+        );
+        expect(
+          await db.select(db.quarantineRecordsTable).get(),
+          hasLength(quarantineBefore.length),
+        );
+        expect(
+          await db.syncOutboxDao.getQueuedOperations(),
+          hasLength(outboxBefore.length),
+        );
+        expect(spyNotif.sent, isEmpty);
+      },
+    );
+    test(
+      'rejects inspection submission when linked shipment relationships are inconsistent',
+      () async {
+        final qc = userFor(UserRole.qualityInspector);
+
+        final mismatchCases = <(String, String, String)>[
+          ('material_id', 'MAT-104', 'MAT-102'),
+          ('supplier_id', 'SUP-04', 'SUP-02'),
+          ('shipment_ref', 'SHP-TEST-MISMATCH', 'SHP-2026-0894'),
+          ('expected_quantity', '19', '18'),
+        ];
+
+        await db.customStatement(
+          'DROP TRIGGER IF EXISTS shipment_relationship_update',
+        );
+
+        for (final mismatch in mismatchCases) {
+          final inspection = await inspectionRepo.getInspectionById(
+            qc,
+            'INS-2026-0415',
+          );
+          expect(inspection, isNotNull);
+
+          final stockBefore = await db.select(db.stockMovementsTable).get();
+          final lotsBefore = await db.select(db.inventoryLotsTable).get();
+          final quarantineBefore =
+              await db.select(db.quarantineRecordsTable).get();
+          final outboxBefore = await db.syncOutboxDao.getQueuedOperations();
+
+          await db.customStatement(
+            "UPDATE shipments_table SET ${mismatch.$1} = '${mismatch.$2}' WHERE id = 'SHP-02'",
+          );
+
+          try {
+            await expectLater(
+              inspectionRepo.submitInspection(
+                actor: qc,
+                eventId: 'EVT-5B-REL-${mismatch.$1}',
+                inspectionId: inspection!.id,
+                receivedQuantity: 18,
+                acceptedQuantity: 18,
+                rejectedQuantity: 0,
+                packagingCondition: PackagingCondition.intact,
+                physicalDamageObserved: false,
+                specificationCompliant: true,
+                decision: InspectionDecision.accepted,
+                rejectionReason: '',
+                checklist: passAll(inspection.checklist),
+              ),
+              throwsA(isA<DomainValidationException>()),
+            );
+
+            final inspectionAfter = await inspectionRepo.getInspectionById(
+              qc,
+              inspection.id,
+            );
+            expect(inspectionAfter!.decision, InspectionDecision.pending);
+
+            expect(
+              await db.select(db.stockMovementsTable).get(),
+              hasLength(stockBefore.length),
+            );
+            expect(
+              await db.select(db.inventoryLotsTable).get(),
+              hasLength(lotsBefore.length),
+            );
+            expect(
+              await db.select(db.quarantineRecordsTable).get(),
+              hasLength(quarantineBefore.length),
+            );
+            expect(
+              await db.syncOutboxDao.getQueuedOperations(),
+              hasLength(outboxBefore.length),
+            );
+            expect(spyNotif.sent, isEmpty);
+          } finally {
+            await db.customStatement(
+              "UPDATE shipments_table SET ${mismatch.$1} = '${mismatch.$3}' WHERE id = 'SHP-02'",
+            );
+          }
+        }
+      },
+    );
+
+    test(
       'creates inspection idempotently with packing snapshot and accepts approved cardboard packaging',
       () async {
         final supplier1 = userFor(UserRole.supplier, supplierId: 'SUP-01');
@@ -233,6 +473,8 @@ void main() {
           rejectedQuantity: 3,
           packagingCondition: PackagingCondition.minorWear,
           physicalDamageObserved: true,
+          physicalDamageReason:
+              'Thread damage on 3 housings; remaining 15 housings are usable.',
           specificationCompliant: true,
           decision: InspectionDecision.partiallyAccepted,
           rejectionReason: '3 housings had thread damage on Stillage #3.',
@@ -243,13 +485,77 @@ void main() {
         expect(partial.decision, equals(InspectionDecision.partiallyAccepted));
         expect(partial.acceptedQuantity, equals(15));
         expect(partial.rejectedQuantity, equals(3));
+        // Accepted quantity must become persistent warehouse inventory.
+        final inventoryLots =
+            await db.warehouseDao
+                .watchInventoryLots(
+                  facilityId: StorageLocations.defaultFacilityId,
+                )
+                .first;
+
+        expect(inventoryLots.length, equals(1));
+        expect(inventoryLots.single.quantity, equals(15));
+        expect(inventoryLots.single.locationId, equals('LOC-STG-01'));
+        expect(inventoryLots.single.status, equals('pendingPutaway'));
+
+        // Receiving movement must be recorded in the stock ledger.
+        final stockMovements =
+            await db.warehouseDao
+                .watchStockMovements(
+                  facilityId: StorageLocations.defaultFacilityId,
+                )
+                .first;
+
+        expect(stockMovements.length, equals(1));
+        expect(stockMovements.single.quantityDelta, equals(15));
+        expect(stockMovements.single.movementType, equals('receiving'));
 
         // Quarantine recommendation created without auto-assigning a physical zone
         final qList = await inspectionRepo.watchQuarantineRecords(qc).first;
         expect(qList.length, equals(1));
         expect(qList.single.quantity, equals(3));
         expect(qList.single.dispositionStatus, equals('Recommended'));
-        expect(qList.single.quarantineZoneCode, equals('UNASSIGNED_QUARANTINE'));
+        expect(
+          qList.single.quarantineZoneCode,
+          equals('UNASSIGNED_QUARANTINE'),
+        );
+        // Cross-facility operator must not see or modify this record.
+        const otherFacilityOperator = UserProfile(
+          id: 'TEST-WHS-OTHER',
+          name: 'Other Facility Operator',
+          role: UserRole.warehouseOperator,
+          title: 'Warehouse Operator',
+          facilityId: 'FAC-TEST-OTHER',
+          facilityName: 'Other Test Facility',
+          employeeCode: 'TEST-OTHER-01',
+        );
+
+        expect(
+          await inspectionRepo
+              .watchQuarantineRecords(otherFacilityOperator)
+              .first,
+          isEmpty,
+        );
+
+        await expectLater(
+          inspectionRepo.assignQuarantineZoneAndDisposition(
+            actor: otherFacilityOperator,
+            eventId: 'EVT-5B-CROSS-FACILITY',
+            quarantineId: qList.single.id,
+            quarantineZoneCode: StorageLocations.quarantineZoneQ1,
+            dispositionStatus: 'Isolated',
+          ),
+          throwsA(isA<DomainValidationException>()),
+        );
+
+        // Failed cross-facility update must not enqueue a sync operation.
+        final afterCrossFacilityAttempt =
+            await db.syncOutboxDao.getQueuedOperations();
+
+        expect(
+          afterCrossFacilityAttempt.map((e) => e.eventId),
+          isNot(contains('EVT-5B-CROSS-FACILITY')),
+        );
 
         // Post-transaction notification dispatched & SyncOutbox queued
         expect(spyNotif.sent.length, equals(1));
@@ -272,13 +578,14 @@ void main() {
         );
 
         // Authorized zone assignment succeeds
-        final isolated = await inspectionRepo.assignQuarantineZoneAndDisposition(
-          actor: warehouseOp,
-          eventId: 'EVT-5B-QRN-OK',
-          quarantineId: qList.single.id,
-          quarantineZoneCode: StorageLocations.quarantineZoneQ1,
-          dispositionStatus: 'Isolated',
-        );
+        final isolated = await inspectionRepo
+            .assignQuarantineZoneAndDisposition(
+              actor: warehouseOp,
+              eventId: 'EVT-5B-QRN-OK',
+              quarantineId: qList.single.id,
+              quarantineZoneCode: StorageLocations.quarantineZoneQ1,
+              dispositionStatus: 'Isolated',
+            );
         expect(isolated.dispositionStatus, equals('Isolated'));
         expect(
           isolated.quarantineZoneCode,
@@ -340,6 +647,8 @@ void main() {
             rejectedQuantity: 18,
             packagingCondition: PackagingCondition.damaged,
             physicalDamageObserved: true,
+            physicalDamageReason:
+                'All 18 housings have visible rust and are unusable.',
             specificationCompliant: false,
             decision: InspectionDecision.rejected,
             rejectionReason: 'Damaged',
@@ -351,8 +660,10 @@ void main() {
         );
 
         // Verify rollback: inspection still pending, no quarantine created
-        final afterRollback =
-            await inspectionRepo.getInspectionById(qc, seeded.id);
+        final afterRollback = await inspectionRepo.getInspectionById(
+          qc,
+          seeded.id,
+        );
         expect(afterRollback!.decision, equals(InspectionDecision.pending));
         expect(await inspectionRepo.watchQuarantineRecords(qc).first, isEmpty);
 
@@ -366,6 +677,8 @@ void main() {
           rejectedQuantity: 18,
           packagingCondition: PackagingCondition.damaged,
           physicalDamageObserved: true,
+          physicalDamageReason:
+              'Dimensional deviation observed on 3 housings; 15 remain acceptable.',
           specificationCompliant: false,
           decision: InspectionDecision.rejected,
           rejectionReason: 'All 18 housings rusted.',
@@ -455,6 +768,8 @@ void main() {
           rejectedQuantity: 3,
           packagingCondition: PackagingCondition.minorWear,
           physicalDamageObserved: true,
+          physicalDamageReason:
+              'Dimensional deviation observed on 3 housings; 15 remain acceptable.',
           specificationCompliant: false,
           decision: InspectionDecision.partiallyAccepted,
           rejectionReason: '3 housings outside dimensional tolerance.',

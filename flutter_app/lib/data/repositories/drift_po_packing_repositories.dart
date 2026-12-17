@@ -128,8 +128,9 @@ class DriftPackingStandardsRepository implements PackingStandardsRepository {
       if (scoped != null) {
         return _mapPackingInstruction(scoped);
       }
-      final unscoped =
-          await _db.packingStandardsDao.getPackingInstructionById(instructionId);
+      final unscoped = await _db.packingStandardsDao.getPackingInstructionById(
+        instructionId,
+      );
       if (unscoped != null) {
         throw const SupplierScopeViolationException(
           'Supplier session cannot access packing instructions for foreign materials.',
@@ -138,8 +139,9 @@ class DriftPackingStandardsRepository implements PackingStandardsRepository {
       return null;
     }
 
-    final row =
-        await _db.packingStandardsDao.getPackingInstructionById(instructionId);
+    final row = await _db.packingStandardsDao.getPackingInstructionById(
+      instructionId,
+    );
     return row == null ? null : _mapPackingInstruction(row);
   }
 
@@ -170,16 +172,18 @@ class DriftPackingStandardsRepository implements PackingStandardsRepository {
     }
 
     return _db.transaction(() async {
-      final mat =
-          await _db.purchaseOrderDao.getMaterialById(instruction.materialId);
+      final mat = await _db.purchaseOrderDao.getMaterialById(
+        instruction.materialId,
+      );
       if (mat == null) {
         throw const DomainValidationException([
           'Referenced material does not exist.',
         ]);
       }
 
-      final existing = await _db.packingStandardsDao
-          .getPackingInstructionById(instruction.id);
+      final existing = await _db.packingStandardsDao.getPackingInstructionById(
+        instruction.id,
+      );
       final nextVersion = existing != null ? existing.version + 1 : 1;
       final now = DateTime.now().toUtc();
 
@@ -196,9 +200,10 @@ class DriftPackingStandardsRepository implements PackingStandardsRepository {
           eventId: eventId,
           aggregateType: 'packing_instruction',
           aggregateId: instruction.id,
-          operationType: existing == null
-              ? 'create_packing_instruction'
-              : 'update_packing_instruction',
+          operationType:
+              existing == null
+                  ? 'create_packing_instruction'
+                  : 'update_packing_instruction',
           payloadJson: jsonEncode(payloadMap),
           baseVersion: Value(existing?.version ?? 1),
           createdAt: now,
@@ -210,9 +215,10 @@ class DriftPackingStandardsRepository implements PackingStandardsRepository {
         );
       }
 
-      final syncStatus = existing == null
-          ? SyncStatus.pendingCreate
-          : SyncStatus.pendingUpdate;
+      final syncStatus =
+          existing == null
+              ? SyncStatus.pendingCreate
+              : SyncStatus.pendingUpdate;
 
       await _db.packingStandardsDao.upsertPackingInstruction(
         PackingInstructionsTableCompanion.insert(
@@ -246,19 +252,22 @@ class DriftPackingStandardsRepository implements PackingStandardsRepository {
           actorRole: actor.role.storageKey,
           facilityId: actor.facilityId,
           supplierId: Value(mat.supplierId),
-          action: existing == null
-              ? 'CREATE_PACKING_STANDARD'
-              : 'UPDATE_PACKING_STANDARD',
+          action:
+              existing == null
+                  ? 'CREATE_PACKING_STANDARD'
+                  : 'UPDATE_PACKING_STANDARD',
           entityType: 'PackingInstruction',
           entityId: instruction.id,
-          entityRef: '${instruction.code.trim()} (${instruction.revision.trim()})',
+          entityRef:
+              '${instruction.code.trim()} (${instruction.revision.trim()})',
           details:
               '${existing == null ? "Created" : "Updated"} packing standard for ${mat.materialCode}.',
         ),
       );
 
-      final saved =
-          await _db.packingStandardsDao.getPackingInstructionById(instruction.id);
+      final saved = await _db.packingStandardsDao.getPackingInstructionById(
+        instruction.id,
+      );
       return _mapPackingInstruction(saved!);
     });
   }
@@ -296,14 +305,27 @@ class DriftPackingStandardsRepository implements PackingStandardsRepository {
     );
 
     return _db.transaction(() async {
-      final poRow = await _db.purchaseOrderDao.getPurchaseOrderById(poId);
+      final poRow = await _db.purchaseOrderDao.getPurchaseOrderById(
+        poId,
+        scopedSupplierId: actor.supplierId ?? '',
+      );
       if (poRow == null) {
+        final unscopedPoRow = await _db.purchaseOrderDao.getPurchaseOrderById(
+          poId,
+        );
+        if (unscopedPoRow != null) {
+          RoleSecurityGuard.assertSupplierOwnership(
+            actor,
+            unscopedPoRow.supplierId,
+          );
+        }
         throw const DomainValidationException(['Purchase order not found.']);
       }
       RoleSecurityGuard.assertSupplierOwnership(actor, poRow.supplierId);
 
-      final instrRow =
-          await _db.packingStandardsDao.getPackingInstructionById(instructionId);
+      final instrRow = await _db.packingStandardsDao.getPackingInstructionById(
+        instructionId,
+      );
       if (instrRow == null) {
         throw const DomainValidationException([
           'Packing instruction not found.',
@@ -321,20 +343,20 @@ class DriftPackingStandardsRepository implements PackingStandardsRepository {
         throw DomainValidationException(check.errors);
       }
 
-      final dupEvent =
-          await _db.packingStandardsDao.getAcknowledgementByEventId(eventId);
+      final dupEvent = await _db.packingStandardsDao
+          .getAcknowledgementByEventId(eventId);
       if (dupEvent != null) {
         throw DuplicateEventException(
           'Duplicate packing acknowledgement blocked for eventId $eventId.',
         );
       }
 
-      final existingRevisionAck =
-          await _db.packingStandardsDao.getAcknowledgementForPoRevision(
-        poId: po.id,
-        instructionId: instr.id,
-        revision: instr.revision,
-      );
+      final existingRevisionAck = await _db.packingStandardsDao
+          .getAcknowledgementForPoRevision(
+            poId: po.id,
+            instructionId: instr.id,
+            revision: instr.revision,
+          );
       if (existingRevisionAck != null) {
         throw DomainValidationException([
           'Packing instruction ${instr.code} (${instr.revision}) is already acknowledged for PO ${po.poNumber}.',
@@ -388,13 +410,20 @@ class DriftPackingStandardsRepository implements PackingStandardsRepository {
           po.status,
           PurchaseOrderStatus.packingAcknowledged,
         );
-        await _db.purchaseOrderDao.updatePurchaseOrderStatus(
-          id: po.id,
-          status: PurchaseOrderStatus.packingAcknowledged.name,
-          nextVersion: po.version + 1,
-          updatedAt: now,
-          syncStatus: SyncStatus.pendingUpdate.key,
-        );
+        final updatedCount = await _db.purchaseOrderDao
+            .updatePurchaseOrderStatus(
+              id: po.id,
+              facilityId: po.facilityId,
+              status: PurchaseOrderStatus.packingAcknowledged.name,
+              nextVersion: po.version + 1,
+              updatedAt: now,
+              syncStatus: SyncStatus.pendingUpdate.key,
+            );
+        if (updatedCount != 1) {
+          throw const DomainValidationException([
+            'Purchase order not found in your facility.',
+          ]);
+        }
       }
 
       await _db.masterDataDao.insertAuditEvent(
@@ -416,8 +445,9 @@ class DriftPackingStandardsRepository implements PackingStandardsRepository {
         ),
       );
 
-      final saved =
-          await _db.packingStandardsDao.getAcknowledgementByEventId(eventId);
+      final saved = await _db.packingStandardsDao.getAcknowledgementByEventId(
+        eventId,
+      );
       return _mapAcknowledgement(saved!);
     });
   }
@@ -458,12 +488,14 @@ class DriftPurchaseOrderRepository implements PurchaseOrderRepository {
     PurchaseOrderStatus? status,
     bool urgentOnly = false,
   }) {
-    final scopedSupplierId =
-        actor.role == UserRole.supplier ? (actor.supplierId ?? '') : null;
+    final isSupplier = actor.role == UserRole.supplier;
+    final scopedSupplierId = isSupplier ? (actor.supplierId ?? '') : null;
+    final facilityId = isSupplier ? null : actor.facilityId;
 
     return _db.purchaseOrderDao
         .watchPurchaseOrders(
           scopedSupplierId: scopedSupplierId,
+          facilityId: facilityId,
           status: status?.name,
           urgentOnly: urgentOnly,
         )
@@ -475,9 +507,29 @@ class DriftPurchaseOrderRepository implements PurchaseOrderRepository {
     UserProfile actor,
     String poId,
   ) async {
-    final row = await _db.purchaseOrderDao.getPurchaseOrderById(poId);
-    if (row == null) return null;
-    RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
+    final isSupplier = actor.role == UserRole.supplier;
+    final row = await _db.purchaseOrderDao.getPurchaseOrderById(
+      poId,
+      scopedSupplierId: isSupplier ? actor.supplierId ?? '' : null,
+      facilityId: isSupplier ? null : actor.facilityId,
+    );
+    if (row == null) {
+      if (isSupplier) {
+        final unscopedRow = await _db.purchaseOrderDao.getPurchaseOrderById(
+          poId,
+        );
+        if (unscopedRow != null) {
+          RoleSecurityGuard.assertSupplierOwnership(
+            actor,
+            unscopedRow.supplierId,
+          );
+        }
+      }
+      return null;
+    }
+    if (isSupplier) {
+      RoleSecurityGuard.assertSupplierOwnership(actor, row.supplierId);
+    }
     return _mapPurchaseOrder(row);
   }
 
@@ -509,24 +561,27 @@ class DriftPurchaseOrderRepository implements PurchaseOrderRepository {
     }
 
     return _db.transaction(() async {
-      final dupNumber = await _db.purchaseOrderDao
-          .getPurchaseOrderByNumber(purchaseOrder.poNumber.trim());
+      final dupNumber = await _db.purchaseOrderDao.getPurchaseOrderByNumber(
+        purchaseOrder.poNumber.trim(),
+      );
       if (dupNumber != null) {
         throw DomainValidationException([
           'Purchase order number ${purchaseOrder.poNumber.trim()} already exists.',
         ]);
       }
 
-      final supplierOk =
-          await _db.purchaseOrderDao.supplierExists(purchaseOrder.supplierId);
+      final supplierOk = await _db.purchaseOrderDao.supplierExists(
+        purchaseOrder.supplierId,
+      );
       if (!supplierOk) {
         throw const DomainValidationException([
           'Referenced supplier does not exist.',
         ]);
       }
 
-      final material =
-          await _db.purchaseOrderDao.getMaterialById(purchaseOrder.materialId);
+      final material = await _db.purchaseOrderDao.getMaterialById(
+        purchaseOrder.materialId,
+      );
       if (material == null) {
         throw const DomainValidationException([
           'Referenced material does not exist.',
@@ -538,8 +593,9 @@ class DriftPurchaseOrderRepository implements PurchaseOrderRepository {
         ]);
       }
 
-      final instr = await _db.packingStandardsDao
-          .getPackingInstructionById(purchaseOrder.packingInstructionId);
+      final instr = await _db.packingStandardsDao.getPackingInstructionById(
+        purchaseOrder.packingInstructionId,
+      );
       if (instr == null || !instr.isActive) {
         throw const DomainValidationException([
           'Active packing instruction does not exist.',
@@ -610,8 +666,10 @@ class DriftPurchaseOrderRepository implements PurchaseOrderRepository {
         ),
       );
 
-      final saved =
-          await _db.purchaseOrderDao.getPurchaseOrderById(purchaseOrder.id);
+      final saved = await _db.purchaseOrderDao.getPurchaseOrderById(
+        purchaseOrder.id,
+        facilityId: purchaseOrder.facilityId,
+      );
       return _mapPurchaseOrder(saved!);
     });
   }
@@ -631,7 +689,10 @@ class DriftPurchaseOrderRepository implements PurchaseOrderRepository {
     );
 
     return _db.transaction(() async {
-      final existing = await _db.purchaseOrderDao.getPurchaseOrderById(poId);
+      final existing = await _db.purchaseOrderDao.getPurchaseOrderById(
+        poId,
+        facilityId: actor.facilityId,
+      );
       if (existing == null) {
         throw const DomainValidationException(['Purchase order not found.']);
       }
@@ -661,13 +722,19 @@ class DriftPurchaseOrderRepository implements PurchaseOrderRepository {
         );
       }
 
-      await _db.purchaseOrderDao.updatePurchaseOrderStatus(
+      final updatedCount = await _db.purchaseOrderDao.updatePurchaseOrderStatus(
         id: poId,
+        facilityId: existing.facilityId,
         status: nextStatus.name,
         nextVersion: existing.version + 1,
         updatedAt: now,
         syncStatus: SyncStatus.pendingUpdate.key,
       );
+      if (updatedCount != 1) {
+        throw const DomainValidationException([
+          'Purchase order not found in your facility.',
+        ]);
+      }
 
       await _db.masterDataDao.insertAuditEvent(
         AuditEventsTableCompanion.insert(
@@ -688,7 +755,10 @@ class DriftPurchaseOrderRepository implements PurchaseOrderRepository {
         ),
       );
 
-      final updated = await _db.purchaseOrderDao.getPurchaseOrderById(poId);
+      final updated = await _db.purchaseOrderDao.getPurchaseOrderById(
+        poId,
+        facilityId: existing.facilityId,
+      );
       return _mapPurchaseOrder(updated!);
     });
   }

@@ -213,7 +213,7 @@ class RoleSecurityGuard {
   ) {
     if (user.role != UserRole.supplier) return;
     if (user.supplierId == null || user.supplierId != recordSupplierId) {
-      throw SupplierScopeViolationException(
+      throw const SupplierScopeViolationException(
         'Supplier session cannot access records belonging to another supplier.',
       );
     }
@@ -284,6 +284,8 @@ ValidationResult validateSupplierDispatchForm({
 }
 
 ValidationResult validateInspectionSubmission({
+  bool physicalDamageObserved = false,
+String physicalDamageReason = '',
   required List<InspectionChecklistItem> checklist,
   required PackagingCondition packagingCondition,
   required InspectionDecision decision,
@@ -316,7 +318,11 @@ ValidationResult validateInspectionSubmission({
       'Provide packing abnormality remarks when packaging is damaged or deviates from approved packing standards.',
     );
   }
-
+if (physicalDamageObserved && physicalDamageReason.trim().isEmpty) {
+  errors.add(
+    'Provide a physical damage explanation before submitting the inspection.',
+  );
+}
   final incompleteMandatory = checklist
       .where((item) => item.mandatory && item.status == ChecklistStatus.unchecked)
       .length;

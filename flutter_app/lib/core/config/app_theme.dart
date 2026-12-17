@@ -1,19 +1,26 @@
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 
 class AppColors {
   const AppColors._();
 
+  // Core brand palette
   static const Color navyPrimary = Color(0xFF101C2C);
   static const Color navySurfaceHover = Color(0xFF1E2E46);
-  static const Color surfaceBackground = Color(0xFFF4F6F9);
+  static const Color accentBlue = Color(0xFF2563EB);
+
+  // Application surfaces
+  static const Color surfaceBackground = Color(0xFFF3F5F9);
   static const Color cardSurface = Color(0xFFFFFFFF);
   static const Color borderSubtle = Color(0xFFE2E8F0);
   static const Color borderStrong = Color(0xFFCBD5E1);
+
+  // Text
   static const Color textPrimary = Color(0xFF101C2C);
   static const Color textSecondary = Color(0xFF475569);
   static const Color textMuted = Color(0xFF64748B);
 
-  // Semantic colors matching MATERIALIQ industrial standard
+  // Status colors
   static const Color emerald = Color(0xFF059669);
   static const Color emeraldBg = Color(0xFFECFDF5);
   static const Color emeraldText = Color(0xFF065F46);
@@ -45,7 +52,7 @@ class AppTheme {
     const colorScheme = ColorScheme.light(
       primary: AppColors.navyPrimary,
       onPrimary: Colors.white,
-      secondary: AppColors.emerald,
+      secondary: AppColors.accentBlue,
       onSecondary: Colors.white,
       error: AppColors.crimson,
       onError: Colors.white,
@@ -54,22 +61,90 @@ class AppTheme {
       outline: AppColors.borderSubtle,
     );
 
+    const textTheme = TextTheme(
+      displayLarge: TextStyle(
+        fontSize: 32,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.8,
+        color: AppColors.textPrimary,
+      ),
+      headlineLarge: TextStyle(
+        fontSize: 26,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.5,
+        color: AppColors.textPrimary,
+      ),
+      headlineMedium: TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+        color: AppColors.textPrimary,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textPrimary,
+      ),
+      titleSmall: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textSecondary,
+      ),
+      bodyLarge: TextStyle(
+        fontSize: 15,
+        height: 1.5,
+        color: AppColors.textPrimary,
+      ),
+      bodyMedium: TextStyle(
+        fontSize: 13,
+        height: 1.45,
+        color: AppColors.textSecondary,
+      ),
+      bodySmall: TextStyle(
+        fontSize: 11,
+        height: 1.4,
+        color: AppColors.textMuted,
+      ),
+      labelLarge: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.1,
+      ),
+      labelMedium: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.2,
+      ),
+    );
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      textTheme: textTheme,
       scaffoldBackgroundColor: AppColors.surfaceBackground,
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.navyPrimary,
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.1,
+          color: Colors.white,
+        ),
       ),
       cardTheme: CardThemeData(
         color: AppColors.cardSurface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
           side: const BorderSide(color: AppColors.borderSubtle),
         ),
       ),
@@ -78,8 +153,9 @@ class AppTheme {
           backgroundColor: AppColors.navyPrimary,
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 48),
+          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(8),
           ),
           textStyle: const TextStyle(
             fontSize: 13,
@@ -93,29 +169,35 @@ class AppTheme {
           minimumSize: const Size(0, 44),
           side: const BorderSide(color: AppColors.borderStrong),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(8),
           ),
           textStyle: const TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: AppColors.borderStrong),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: AppColors.borderStrong),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: AppColors.navyPrimary, width: 1.5),
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(
+            color: AppColors.accentBlue,
+            width: 1.5,
+          ),
         ),
       ),
       dividerTheme: const DividerThemeData(

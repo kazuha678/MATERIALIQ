@@ -3906,6 +3906,604 @@ class SyncOutboxTableCompanion extends UpdateCompanion<SyncOutboxRow> {
   }
 }
 
+class $OutboxDeliveriesTableTable extends OutboxDeliveriesTable
+    with TableInfo<$OutboxDeliveriesTableTable, OutboxDeliveryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutboxDeliveriesTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _eventIdMeta = const VerificationMeta(
+    'eventId',
+  );
+  @override
+  late final GeneratedColumn<String> eventId = GeneratedColumn<String>(
+    'event_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES sync_outbox_table (event_id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _destinationMeta = const VerificationMeta(
+    'destination',
+  );
+  @override
+  late final GeneratedColumn<String> destination = GeneratedColumn<String>(
+    'destination',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('queued'),
+  );
+  static const VerificationMeta _attemptCountMeta = const VerificationMeta(
+    'attemptCount',
+  );
+  @override
+  late final GeneratedColumn<int> attemptCount = GeneratedColumn<int>(
+    'attempt_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _nextAttemptAtMeta = const VerificationMeta(
+    'nextAttemptAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> nextAttemptAt =
+      GeneratedColumn<DateTime>(
+        'next_attempt_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _lockedUntilMeta = const VerificationMeta(
+    'lockedUntil',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lockedUntil = GeneratedColumn<DateTime>(
+    'locked_until',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    eventId,
+    destination,
+    status,
+    attemptCount,
+    nextAttemptAt,
+    lockedUntil,
+    lastError,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outbox_deliveries_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OutboxDeliveryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('event_id')) {
+      context.handle(
+        _eventIdMeta,
+        eventId.isAcceptableOrUnknown(data['event_id']!, _eventIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventIdMeta);
+    }
+    if (data.containsKey('destination')) {
+      context.handle(
+        _destinationMeta,
+        destination.isAcceptableOrUnknown(
+          data['destination']!,
+          _destinationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_destinationMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('attempt_count')) {
+      context.handle(
+        _attemptCountMeta,
+        attemptCount.isAcceptableOrUnknown(
+          data['attempt_count']!,
+          _attemptCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('next_attempt_at')) {
+      context.handle(
+        _nextAttemptAtMeta,
+        nextAttemptAt.isAcceptableOrUnknown(
+          data['next_attempt_at']!,
+          _nextAttemptAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('locked_until')) {
+      context.handle(
+        _lockedUntilMeta,
+        lockedUntil.isAcceptableOrUnknown(
+          data['locked_until']!,
+          _lockedUntilMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {eventId, destination};
+  @override
+  OutboxDeliveryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutboxDeliveryRow(
+      eventId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}event_id'],
+          )!,
+      destination:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}destination'],
+          )!,
+      status:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}status'],
+          )!,
+      attemptCount:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}attempt_count'],
+          )!,
+      nextAttemptAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}next_attempt_at'],
+      ),
+      lockedUntil: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}locked_until'],
+      ),
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      createdAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}created_at'],
+          )!,
+      updatedAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}updated_at'],
+          )!,
+    );
+  }
+
+  @override
+  $OutboxDeliveriesTableTable createAlias(String alias) {
+    return $OutboxDeliveriesTableTable(attachedDatabase, alias);
+  }
+}
+
+class OutboxDeliveryRow extends DataClass
+    implements Insertable<OutboxDeliveryRow> {
+  final String eventId;
+  final String destination;
+  final String status;
+  final int attemptCount;
+  final DateTime? nextAttemptAt;
+  final DateTime? lockedUntil;
+  final String? lastError;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const OutboxDeliveryRow({
+    required this.eventId,
+    required this.destination,
+    required this.status,
+    required this.attemptCount,
+    this.nextAttemptAt,
+    this.lockedUntil,
+    this.lastError,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['event_id'] = Variable<String>(eventId);
+    map['destination'] = Variable<String>(destination);
+    map['status'] = Variable<String>(status);
+    map['attempt_count'] = Variable<int>(attemptCount);
+    if (!nullToAbsent || nextAttemptAt != null) {
+      map['next_attempt_at'] = Variable<DateTime>(nextAttemptAt);
+    }
+    if (!nullToAbsent || lockedUntil != null) {
+      map['locked_until'] = Variable<DateTime>(lockedUntil);
+    }
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  OutboxDeliveriesTableCompanion toCompanion(bool nullToAbsent) {
+    return OutboxDeliveriesTableCompanion(
+      eventId: Value(eventId),
+      destination: Value(destination),
+      status: Value(status),
+      attemptCount: Value(attemptCount),
+      nextAttemptAt:
+          nextAttemptAt == null && nullToAbsent
+              ? const Value.absent()
+              : Value(nextAttemptAt),
+      lockedUntil:
+          lockedUntil == null && nullToAbsent
+              ? const Value.absent()
+              : Value(lockedUntil),
+      lastError:
+          lastError == null && nullToAbsent
+              ? const Value.absent()
+              : Value(lastError),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory OutboxDeliveryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutboxDeliveryRow(
+      eventId: serializer.fromJson<String>(json['eventId']),
+      destination: serializer.fromJson<String>(json['destination']),
+      status: serializer.fromJson<String>(json['status']),
+      attemptCount: serializer.fromJson<int>(json['attemptCount']),
+      nextAttemptAt: serializer.fromJson<DateTime?>(json['nextAttemptAt']),
+      lockedUntil: serializer.fromJson<DateTime?>(json['lockedUntil']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'eventId': serializer.toJson<String>(eventId),
+      'destination': serializer.toJson<String>(destination),
+      'status': serializer.toJson<String>(status),
+      'attemptCount': serializer.toJson<int>(attemptCount),
+      'nextAttemptAt': serializer.toJson<DateTime?>(nextAttemptAt),
+      'lockedUntil': serializer.toJson<DateTime?>(lockedUntil),
+      'lastError': serializer.toJson<String?>(lastError),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  OutboxDeliveryRow copyWith({
+    String? eventId,
+    String? destination,
+    String? status,
+    int? attemptCount,
+    Value<DateTime?> nextAttemptAt = const Value.absent(),
+    Value<DateTime?> lockedUntil = const Value.absent(),
+    Value<String?> lastError = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => OutboxDeliveryRow(
+    eventId: eventId ?? this.eventId,
+    destination: destination ?? this.destination,
+    status: status ?? this.status,
+    attemptCount: attemptCount ?? this.attemptCount,
+    nextAttemptAt:
+        nextAttemptAt.present ? nextAttemptAt.value : this.nextAttemptAt,
+    lockedUntil: lockedUntil.present ? lockedUntil.value : this.lockedUntil,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  OutboxDeliveryRow copyWithCompanion(OutboxDeliveriesTableCompanion data) {
+    return OutboxDeliveryRow(
+      eventId: data.eventId.present ? data.eventId.value : this.eventId,
+      destination:
+          data.destination.present ? data.destination.value : this.destination,
+      status: data.status.present ? data.status.value : this.status,
+      attemptCount:
+          data.attemptCount.present
+              ? data.attemptCount.value
+              : this.attemptCount,
+      nextAttemptAt:
+          data.nextAttemptAt.present
+              ? data.nextAttemptAt.value
+              : this.nextAttemptAt,
+      lockedUntil:
+          data.lockedUntil.present ? data.lockedUntil.value : this.lockedUntil,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxDeliveryRow(')
+          ..write('eventId: $eventId, ')
+          ..write('destination: $destination, ')
+          ..write('status: $status, ')
+          ..write('attemptCount: $attemptCount, ')
+          ..write('nextAttemptAt: $nextAttemptAt, ')
+          ..write('lockedUntil: $lockedUntil, ')
+          ..write('lastError: $lastError, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    eventId,
+    destination,
+    status,
+    attemptCount,
+    nextAttemptAt,
+    lockedUntil,
+    lastError,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutboxDeliveryRow &&
+          other.eventId == this.eventId &&
+          other.destination == this.destination &&
+          other.status == this.status &&
+          other.attemptCount == this.attemptCount &&
+          other.nextAttemptAt == this.nextAttemptAt &&
+          other.lockedUntil == this.lockedUntil &&
+          other.lastError == this.lastError &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class OutboxDeliveriesTableCompanion
+    extends UpdateCompanion<OutboxDeliveryRow> {
+  final Value<String> eventId;
+  final Value<String> destination;
+  final Value<String> status;
+  final Value<int> attemptCount;
+  final Value<DateTime?> nextAttemptAt;
+  final Value<DateTime?> lockedUntil;
+  final Value<String?> lastError;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const OutboxDeliveriesTableCompanion({
+    this.eventId = const Value.absent(),
+    this.destination = const Value.absent(),
+    this.status = const Value.absent(),
+    this.attemptCount = const Value.absent(),
+    this.nextAttemptAt = const Value.absent(),
+    this.lockedUntil = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OutboxDeliveriesTableCompanion.insert({
+    required String eventId,
+    required String destination,
+    this.status = const Value.absent(),
+    this.attemptCount = const Value.absent(),
+    this.nextAttemptAt = const Value.absent(),
+    this.lockedUntil = const Value.absent(),
+    this.lastError = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : eventId = Value(eventId),
+       destination = Value(destination),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<OutboxDeliveryRow> custom({
+    Expression<String>? eventId,
+    Expression<String>? destination,
+    Expression<String>? status,
+    Expression<int>? attemptCount,
+    Expression<DateTime>? nextAttemptAt,
+    Expression<DateTime>? lockedUntil,
+    Expression<String>? lastError,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (eventId != null) 'event_id': eventId,
+      if (destination != null) 'destination': destination,
+      if (status != null) 'status': status,
+      if (attemptCount != null) 'attempt_count': attemptCount,
+      if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
+      if (lockedUntil != null) 'locked_until': lockedUntil,
+      if (lastError != null) 'last_error': lastError,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OutboxDeliveriesTableCompanion copyWith({
+    Value<String>? eventId,
+    Value<String>? destination,
+    Value<String>? status,
+    Value<int>? attemptCount,
+    Value<DateTime?>? nextAttemptAt,
+    Value<DateTime?>? lockedUntil,
+    Value<String?>? lastError,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return OutboxDeliveriesTableCompanion(
+      eventId: eventId ?? this.eventId,
+      destination: destination ?? this.destination,
+      status: status ?? this.status,
+      attemptCount: attemptCount ?? this.attemptCount,
+      nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
+      lockedUntil: lockedUntil ?? this.lockedUntil,
+      lastError: lastError ?? this.lastError,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (eventId.present) {
+      map['event_id'] = Variable<String>(eventId.value);
+    }
+    if (destination.present) {
+      map['destination'] = Variable<String>(destination.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (attemptCount.present) {
+      map['attempt_count'] = Variable<int>(attemptCount.value);
+    }
+    if (nextAttemptAt.present) {
+      map['next_attempt_at'] = Variable<DateTime>(nextAttemptAt.value);
+    }
+    if (lockedUntil.present) {
+      map['locked_until'] = Variable<DateTime>(lockedUntil.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxDeliveriesTableCompanion(')
+          ..write('eventId: $eventId, ')
+          ..write('destination: $destination, ')
+          ..write('status: $status, ')
+          ..write('attemptCount: $attemptCount, ')
+          ..write('nextAttemptAt: $nextAttemptAt, ')
+          ..write('lockedUntil: $lockedUntil, ')
+          ..write('lastError: $lastError, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AuditEventsTableTable extends AuditEventsTable
     with TableInfo<$AuditEventsTableTable, AuditEventRow> {
   @override
@@ -11941,6 +12539,18 @@ class $InspectionRecordsTableTable extends InspectionRecordsTable
         ),
         defaultValue: const Constant(false),
       );
+  static const VerificationMeta _physicalDamageReasonMeta =
+      const VerificationMeta('physicalDamageReason');
+  @override
+  late final GeneratedColumn<String> physicalDamageReason =
+      GeneratedColumn<String>(
+        'physical_damage_reason',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(''),
+      );
   static const VerificationMeta _specificationCompliantMeta =
       const VerificationMeta('specificationCompliant');
   @override
@@ -12092,6 +12702,7 @@ class $InspectionRecordsTableTable extends InspectionRecordsTable
     rejectedQuantity,
     packagingCondition,
     physicalDamageObserved,
+    physicalDamageReason,
     specificationCompliant,
     packingStandardCompliant,
     packingAbnormalities,
@@ -12256,6 +12867,15 @@ class $InspectionRecordsTableTable extends InspectionRecordsTable
         physicalDamageObserved.isAcceptableOrUnknown(
           data['physical_damage_observed']!,
           _physicalDamageObservedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('physical_damage_reason')) {
+      context.handle(
+        _physicalDamageReasonMeta,
+        physicalDamageReason.isAcceptableOrUnknown(
+          data['physical_damage_reason']!,
+          _physicalDamageReasonMeta,
         ),
       );
     }
@@ -12436,6 +13056,11 @@ class $InspectionRecordsTableTable extends InspectionRecordsTable
             DriftSqlType.bool,
             data['${effectivePrefix}physical_damage_observed'],
           )!,
+      physicalDamageReason:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}physical_damage_reason'],
+          )!,
       specificationCompliant:
           attachedDatabase.typeMapping.read(
             DriftSqlType.bool,
@@ -12516,6 +13141,7 @@ class InspectionRecordRow extends DataClass
   final int rejectedQuantity;
   final String packagingCondition;
   final bool physicalDamageObserved;
+  final String physicalDamageReason;
   final bool specificationCompliant;
   final bool packingStandardCompliant;
   final String packingAbnormalities;
@@ -12543,6 +13169,7 @@ class InspectionRecordRow extends DataClass
     required this.rejectedQuantity,
     required this.packagingCondition,
     required this.physicalDamageObserved,
+    required this.physicalDamageReason,
     required this.specificationCompliant,
     required this.packingStandardCompliant,
     required this.packingAbnormalities,
@@ -12573,6 +13200,7 @@ class InspectionRecordRow extends DataClass
     map['rejected_quantity'] = Variable<int>(rejectedQuantity);
     map['packaging_condition'] = Variable<String>(packagingCondition);
     map['physical_damage_observed'] = Variable<bool>(physicalDamageObserved);
+    map['physical_damage_reason'] = Variable<String>(physicalDamageReason);
     map['specification_compliant'] = Variable<bool>(specificationCompliant);
     map['packing_standard_compliant'] = Variable<bool>(
       packingStandardCompliant,
@@ -12608,6 +13236,7 @@ class InspectionRecordRow extends DataClass
       rejectedQuantity: Value(rejectedQuantity),
       packagingCondition: Value(packagingCondition),
       physicalDamageObserved: Value(physicalDamageObserved),
+      physicalDamageReason: Value(physicalDamageReason),
       specificationCompliant: Value(specificationCompliant),
       packingStandardCompliant: Value(packingStandardCompliant),
       packingAbnormalities: Value(packingAbnormalities),
@@ -12654,6 +13283,9 @@ class InspectionRecordRow extends DataClass
       physicalDamageObserved: serializer.fromJson<bool>(
         json['physicalDamageObserved'],
       ),
+      physicalDamageReason: serializer.fromJson<String>(
+        json['physicalDamageReason'],
+      ),
       specificationCompliant: serializer.fromJson<bool>(
         json['specificationCompliant'],
       ),
@@ -12692,6 +13324,7 @@ class InspectionRecordRow extends DataClass
       'rejectedQuantity': serializer.toJson<int>(rejectedQuantity),
       'packagingCondition': serializer.toJson<String>(packagingCondition),
       'physicalDamageObserved': serializer.toJson<bool>(physicalDamageObserved),
+      'physicalDamageReason': serializer.toJson<String>(physicalDamageReason),
       'specificationCompliant': serializer.toJson<bool>(specificationCompliant),
       'packingStandardCompliant': serializer.toJson<bool>(
         packingStandardCompliant,
@@ -12724,6 +13357,7 @@ class InspectionRecordRow extends DataClass
     int? rejectedQuantity,
     String? packagingCondition,
     bool? physicalDamageObserved,
+    String? physicalDamageReason,
     bool? specificationCompliant,
     bool? packingStandardCompliant,
     String? packingAbnormalities,
@@ -12752,6 +13386,7 @@ class InspectionRecordRow extends DataClass
     packagingCondition: packagingCondition ?? this.packagingCondition,
     physicalDamageObserved:
         physicalDamageObserved ?? this.physicalDamageObserved,
+    physicalDamageReason: physicalDamageReason ?? this.physicalDamageReason,
     specificationCompliant:
         specificationCompliant ?? this.specificationCompliant,
     packingStandardCompliant:
@@ -12815,6 +13450,10 @@ class InspectionRecordRow extends DataClass
           data.physicalDamageObserved.present
               ? data.physicalDamageObserved.value
               : this.physicalDamageObserved,
+      physicalDamageReason:
+          data.physicalDamageReason.present
+              ? data.physicalDamageReason.value
+              : this.physicalDamageReason,
       specificationCompliant:
           data.specificationCompliant.present
               ? data.specificationCompliant.value
@@ -12867,6 +13506,7 @@ class InspectionRecordRow extends DataClass
           ..write('rejectedQuantity: $rejectedQuantity, ')
           ..write('packagingCondition: $packagingCondition, ')
           ..write('physicalDamageObserved: $physicalDamageObserved, ')
+          ..write('physicalDamageReason: $physicalDamageReason, ')
           ..write('specificationCompliant: $specificationCompliant, ')
           ..write('packingStandardCompliant: $packingStandardCompliant, ')
           ..write('packingAbnormalities: $packingAbnormalities, ')
@@ -12899,6 +13539,7 @@ class InspectionRecordRow extends DataClass
     rejectedQuantity,
     packagingCondition,
     physicalDamageObserved,
+    physicalDamageReason,
     specificationCompliant,
     packingStandardCompliant,
     packingAbnormalities,
@@ -12930,6 +13571,7 @@ class InspectionRecordRow extends DataClass
           other.rejectedQuantity == this.rejectedQuantity &&
           other.packagingCondition == this.packagingCondition &&
           other.physicalDamageObserved == this.physicalDamageObserved &&
+          other.physicalDamageReason == this.physicalDamageReason &&
           other.specificationCompliant == this.specificationCompliant &&
           other.packingStandardCompliant == this.packingStandardCompliant &&
           other.packingAbnormalities == this.packingAbnormalities &&
@@ -12960,6 +13602,7 @@ class InspectionRecordsTableCompanion
   final Value<int> rejectedQuantity;
   final Value<String> packagingCondition;
   final Value<bool> physicalDamageObserved;
+  final Value<String> physicalDamageReason;
   final Value<bool> specificationCompliant;
   final Value<bool> packingStandardCompliant;
   final Value<String> packingAbnormalities;
@@ -12988,6 +13631,7 @@ class InspectionRecordsTableCompanion
     this.rejectedQuantity = const Value.absent(),
     this.packagingCondition = const Value.absent(),
     this.physicalDamageObserved = const Value.absent(),
+    this.physicalDamageReason = const Value.absent(),
     this.specificationCompliant = const Value.absent(),
     this.packingStandardCompliant = const Value.absent(),
     this.packingAbnormalities = const Value.absent(),
@@ -13017,6 +13661,7 @@ class InspectionRecordsTableCompanion
     required int rejectedQuantity,
     this.packagingCondition = const Value.absent(),
     this.physicalDamageObserved = const Value.absent(),
+    this.physicalDamageReason = const Value.absent(),
     this.specificationCompliant = const Value.absent(),
     this.packingStandardCompliant = const Value.absent(),
     this.packingAbnormalities = const Value.absent(),
@@ -13061,6 +13706,7 @@ class InspectionRecordsTableCompanion
     Expression<int>? rejectedQuantity,
     Expression<String>? packagingCondition,
     Expression<bool>? physicalDamageObserved,
+    Expression<String>? physicalDamageReason,
     Expression<bool>? specificationCompliant,
     Expression<bool>? packingStandardCompliant,
     Expression<String>? packingAbnormalities,
@@ -13093,6 +13739,8 @@ class InspectionRecordsTableCompanion
       if (packagingCondition != null) 'packaging_condition': packagingCondition,
       if (physicalDamageObserved != null)
         'physical_damage_observed': physicalDamageObserved,
+      if (physicalDamageReason != null)
+        'physical_damage_reason': physicalDamageReason,
       if (specificationCompliant != null)
         'specification_compliant': specificationCompliant,
       if (packingStandardCompliant != null)
@@ -13127,6 +13775,7 @@ class InspectionRecordsTableCompanion
     Value<int>? rejectedQuantity,
     Value<String>? packagingCondition,
     Value<bool>? physicalDamageObserved,
+    Value<String>? physicalDamageReason,
     Value<bool>? specificationCompliant,
     Value<bool>? packingStandardCompliant,
     Value<String>? packingAbnormalities,
@@ -13157,6 +13806,7 @@ class InspectionRecordsTableCompanion
       packagingCondition: packagingCondition ?? this.packagingCondition,
       physicalDamageObserved:
           physicalDamageObserved ?? this.physicalDamageObserved,
+      physicalDamageReason: physicalDamageReason ?? this.physicalDamageReason,
       specificationCompliant:
           specificationCompliant ?? this.specificationCompliant,
       packingStandardCompliant:
@@ -13228,6 +13878,11 @@ class InspectionRecordsTableCompanion
         physicalDamageObserved.value,
       );
     }
+    if (physicalDamageReason.present) {
+      map['physical_damage_reason'] = Variable<String>(
+        physicalDamageReason.value,
+      );
+    }
     if (specificationCompliant.present) {
       map['specification_compliant'] = Variable<bool>(
         specificationCompliant.value,
@@ -13291,6 +13946,7 @@ class InspectionRecordsTableCompanion
           ..write('rejectedQuantity: $rejectedQuantity, ')
           ..write('packagingCondition: $packagingCondition, ')
           ..write('physicalDamageObserved: $physicalDamageObserved, ')
+          ..write('physicalDamageReason: $physicalDamageReason, ')
           ..write('specificationCompliant: $specificationCompliant, ')
           ..write('packingStandardCompliant: $packingStandardCompliant, ')
           ..write('packingAbnormalities: $packingAbnormalities, ')
@@ -14744,6 +15400,1817 @@ class QuarantineRecordsTableCompanion
   }
 }
 
+class $InventoryLotsTableTable extends InventoryLotsTable
+    with TableInfo<$InventoryLotsTableTable, InventoryLotRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InventoryLotsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _inspectionIdMeta = const VerificationMeta(
+    'inspectionId',
+  );
+  @override
+  late final GeneratedColumn<String> inspectionId = GeneratedColumn<String>(
+    'inspection_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'UNIQUE REFERENCES inspection_records_table (id)',
+    ),
+  );
+  static const VerificationMeta _materialIdMeta = const VerificationMeta(
+    'materialId',
+  );
+  @override
+  late final GeneratedColumn<String> materialId = GeneratedColumn<String>(
+    'material_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES materials_table (id)',
+    ),
+  );
+  static const VerificationMeta _shipmentIdMeta = const VerificationMeta(
+    'shipmentId',
+  );
+  @override
+  late final GeneratedColumn<String> shipmentId = GeneratedColumn<String>(
+    'shipment_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES shipments_table (id)',
+    ),
+  );
+  static const VerificationMeta _shipmentRefMeta = const VerificationMeta(
+    'shipmentRef',
+  );
+  @override
+  late final GeneratedColumn<String> shipmentRef = GeneratedColumn<String>(
+    'shipment_ref',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _facilityIdMeta = const VerificationMeta(
+    'facilityId',
+  );
+  @override
+  late final GeneratedColumn<String> facilityId = GeneratedColumn<String>(
+    'facility_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _locationIdMeta = const VerificationMeta(
+    'locationId',
+  );
+  @override
+  late final GeneratedColumn<String> locationId = GeneratedColumn<String>(
+    'location_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES warehouse_locations_table (id)',
+    ),
+  );
+  static const VerificationMeta _locationCodeMeta = const VerificationMeta(
+    'locationCode',
+  );
+  @override
+  late final GeneratedColumn<String> locationCode = GeneratedColumn<String>(
+    'location_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pendingPutaway'),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _discrepancyNoteMeta = const VerificationMeta(
+    'discrepancyNote',
+  );
+  @override
+  late final GeneratedColumn<String> discrepancyNote = GeneratedColumn<String>(
+    'discrepancy_note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta(
+    'version',
+  );
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _syncStatusMeta = const VerificationMeta(
+    'syncStatus',
+  );
+  @override
+  late final GeneratedColumn<String> syncStatus = GeneratedColumn<String>(
+    'sync_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending_create'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    inspectionId,
+    materialId,
+    shipmentId,
+    shipmentRef,
+    facilityId,
+    locationId,
+    locationCode,
+    quantity,
+    unit,
+    status,
+    updatedAt,
+    discrepancyNote,
+    version,
+    syncStatus,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'inventory_lots_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InventoryLotRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('inspection_id')) {
+      context.handle(
+        _inspectionIdMeta,
+        inspectionId.isAcceptableOrUnknown(
+          data['inspection_id']!,
+          _inspectionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_inspectionIdMeta);
+    }
+    if (data.containsKey('material_id')) {
+      context.handle(
+        _materialIdMeta,
+        materialId.isAcceptableOrUnknown(data['material_id']!, _materialIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_materialIdMeta);
+    }
+    if (data.containsKey('shipment_id')) {
+      context.handle(
+        _shipmentIdMeta,
+        shipmentId.isAcceptableOrUnknown(data['shipment_id']!, _shipmentIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_shipmentIdMeta);
+    }
+    if (data.containsKey('shipment_ref')) {
+      context.handle(
+        _shipmentRefMeta,
+        shipmentRef.isAcceptableOrUnknown(
+          data['shipment_ref']!,
+          _shipmentRefMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_shipmentRefMeta);
+    }
+    if (data.containsKey('facility_id')) {
+      context.handle(
+        _facilityIdMeta,
+        facilityId.isAcceptableOrUnknown(data['facility_id']!, _facilityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_facilityIdMeta);
+    }
+    if (data.containsKey('location_id')) {
+      context.handle(
+        _locationIdMeta,
+        locationId.isAcceptableOrUnknown(data['location_id']!, _locationIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_locationIdMeta);
+    }
+    if (data.containsKey('location_code')) {
+      context.handle(
+        _locationCodeMeta,
+        locationCode.isAcceptableOrUnknown(
+          data['location_code']!,
+          _locationCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_locationCodeMeta);
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quantityMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('discrepancy_note')) {
+      context.handle(
+        _discrepancyNoteMeta,
+        discrepancyNote.isAcceptableOrUnknown(
+          data['discrepancy_note']!,
+          _discrepancyNoteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('version')) {
+      context.handle(
+        _versionMeta,
+        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
+      );
+    }
+    if (data.containsKey('sync_status')) {
+      context.handle(
+        _syncStatusMeta,
+        syncStatus.isAcceptableOrUnknown(data['sync_status']!, _syncStatusMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InventoryLotRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InventoryLotRow(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}id'],
+          )!,
+      inspectionId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}inspection_id'],
+          )!,
+      materialId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}material_id'],
+          )!,
+      shipmentId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}shipment_id'],
+          )!,
+      shipmentRef:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}shipment_ref'],
+          )!,
+      facilityId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}facility_id'],
+          )!,
+      locationId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}location_id'],
+          )!,
+      locationCode:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}location_code'],
+          )!,
+      quantity:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}quantity'],
+          )!,
+      unit:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}unit'],
+          )!,
+      status:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}status'],
+          )!,
+      updatedAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}updated_at'],
+          )!,
+      discrepancyNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}discrepancy_note'],
+      ),
+      version:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}version'],
+          )!,
+      syncStatus:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}sync_status'],
+          )!,
+    );
+  }
+
+  @override
+  $InventoryLotsTableTable createAlias(String alias) {
+    return $InventoryLotsTableTable(attachedDatabase, alias);
+  }
+}
+
+class InventoryLotRow extends DataClass implements Insertable<InventoryLotRow> {
+  final String id;
+  final String inspectionId;
+  final String materialId;
+  final String shipmentId;
+  final String shipmentRef;
+  final String facilityId;
+  final String locationId;
+  final String locationCode;
+  final int quantity;
+  final String unit;
+  final String status;
+  final DateTime updatedAt;
+  final String? discrepancyNote;
+  final int version;
+  final String syncStatus;
+  const InventoryLotRow({
+    required this.id,
+    required this.inspectionId,
+    required this.materialId,
+    required this.shipmentId,
+    required this.shipmentRef,
+    required this.facilityId,
+    required this.locationId,
+    required this.locationCode,
+    required this.quantity,
+    required this.unit,
+    required this.status,
+    required this.updatedAt,
+    this.discrepancyNote,
+    required this.version,
+    required this.syncStatus,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['inspection_id'] = Variable<String>(inspectionId);
+    map['material_id'] = Variable<String>(materialId);
+    map['shipment_id'] = Variable<String>(shipmentId);
+    map['shipment_ref'] = Variable<String>(shipmentRef);
+    map['facility_id'] = Variable<String>(facilityId);
+    map['location_id'] = Variable<String>(locationId);
+    map['location_code'] = Variable<String>(locationCode);
+    map['quantity'] = Variable<int>(quantity);
+    map['unit'] = Variable<String>(unit);
+    map['status'] = Variable<String>(status);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || discrepancyNote != null) {
+      map['discrepancy_note'] = Variable<String>(discrepancyNote);
+    }
+    map['version'] = Variable<int>(version);
+    map['sync_status'] = Variable<String>(syncStatus);
+    return map;
+  }
+
+  InventoryLotsTableCompanion toCompanion(bool nullToAbsent) {
+    return InventoryLotsTableCompanion(
+      id: Value(id),
+      inspectionId: Value(inspectionId),
+      materialId: Value(materialId),
+      shipmentId: Value(shipmentId),
+      shipmentRef: Value(shipmentRef),
+      facilityId: Value(facilityId),
+      locationId: Value(locationId),
+      locationCode: Value(locationCode),
+      quantity: Value(quantity),
+      unit: Value(unit),
+      status: Value(status),
+      updatedAt: Value(updatedAt),
+      discrepancyNote:
+          discrepancyNote == null && nullToAbsent
+              ? const Value.absent()
+              : Value(discrepancyNote),
+      version: Value(version),
+      syncStatus: Value(syncStatus),
+    );
+  }
+
+  factory InventoryLotRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InventoryLotRow(
+      id: serializer.fromJson<String>(json['id']),
+      inspectionId: serializer.fromJson<String>(json['inspectionId']),
+      materialId: serializer.fromJson<String>(json['materialId']),
+      shipmentId: serializer.fromJson<String>(json['shipmentId']),
+      shipmentRef: serializer.fromJson<String>(json['shipmentRef']),
+      facilityId: serializer.fromJson<String>(json['facilityId']),
+      locationId: serializer.fromJson<String>(json['locationId']),
+      locationCode: serializer.fromJson<String>(json['locationCode']),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      unit: serializer.fromJson<String>(json['unit']),
+      status: serializer.fromJson<String>(json['status']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      discrepancyNote: serializer.fromJson<String?>(json['discrepancyNote']),
+      version: serializer.fromJson<int>(json['version']),
+      syncStatus: serializer.fromJson<String>(json['syncStatus']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'inspectionId': serializer.toJson<String>(inspectionId),
+      'materialId': serializer.toJson<String>(materialId),
+      'shipmentId': serializer.toJson<String>(shipmentId),
+      'shipmentRef': serializer.toJson<String>(shipmentRef),
+      'facilityId': serializer.toJson<String>(facilityId),
+      'locationId': serializer.toJson<String>(locationId),
+      'locationCode': serializer.toJson<String>(locationCode),
+      'quantity': serializer.toJson<int>(quantity),
+      'unit': serializer.toJson<String>(unit),
+      'status': serializer.toJson<String>(status),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'discrepancyNote': serializer.toJson<String?>(discrepancyNote),
+      'version': serializer.toJson<int>(version),
+      'syncStatus': serializer.toJson<String>(syncStatus),
+    };
+  }
+
+  InventoryLotRow copyWith({
+    String? id,
+    String? inspectionId,
+    String? materialId,
+    String? shipmentId,
+    String? shipmentRef,
+    String? facilityId,
+    String? locationId,
+    String? locationCode,
+    int? quantity,
+    String? unit,
+    String? status,
+    DateTime? updatedAt,
+    Value<String?> discrepancyNote = const Value.absent(),
+    int? version,
+    String? syncStatus,
+  }) => InventoryLotRow(
+    id: id ?? this.id,
+    inspectionId: inspectionId ?? this.inspectionId,
+    materialId: materialId ?? this.materialId,
+    shipmentId: shipmentId ?? this.shipmentId,
+    shipmentRef: shipmentRef ?? this.shipmentRef,
+    facilityId: facilityId ?? this.facilityId,
+    locationId: locationId ?? this.locationId,
+    locationCode: locationCode ?? this.locationCode,
+    quantity: quantity ?? this.quantity,
+    unit: unit ?? this.unit,
+    status: status ?? this.status,
+    updatedAt: updatedAt ?? this.updatedAt,
+    discrepancyNote:
+        discrepancyNote.present ? discrepancyNote.value : this.discrepancyNote,
+    version: version ?? this.version,
+    syncStatus: syncStatus ?? this.syncStatus,
+  );
+  InventoryLotRow copyWithCompanion(InventoryLotsTableCompanion data) {
+    return InventoryLotRow(
+      id: data.id.present ? data.id.value : this.id,
+      inspectionId:
+          data.inspectionId.present
+              ? data.inspectionId.value
+              : this.inspectionId,
+      materialId:
+          data.materialId.present ? data.materialId.value : this.materialId,
+      shipmentId:
+          data.shipmentId.present ? data.shipmentId.value : this.shipmentId,
+      shipmentRef:
+          data.shipmentRef.present ? data.shipmentRef.value : this.shipmentRef,
+      facilityId:
+          data.facilityId.present ? data.facilityId.value : this.facilityId,
+      locationId:
+          data.locationId.present ? data.locationId.value : this.locationId,
+      locationCode:
+          data.locationCode.present
+              ? data.locationCode.value
+              : this.locationCode,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      status: data.status.present ? data.status.value : this.status,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      discrepancyNote:
+          data.discrepancyNote.present
+              ? data.discrepancyNote.value
+              : this.discrepancyNote,
+      version: data.version.present ? data.version.value : this.version,
+      syncStatus:
+          data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InventoryLotRow(')
+          ..write('id: $id, ')
+          ..write('inspectionId: $inspectionId, ')
+          ..write('materialId: $materialId, ')
+          ..write('shipmentId: $shipmentId, ')
+          ..write('shipmentRef: $shipmentRef, ')
+          ..write('facilityId: $facilityId, ')
+          ..write('locationId: $locationId, ')
+          ..write('locationCode: $locationCode, ')
+          ..write('quantity: $quantity, ')
+          ..write('unit: $unit, ')
+          ..write('status: $status, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('discrepancyNote: $discrepancyNote, ')
+          ..write('version: $version, ')
+          ..write('syncStatus: $syncStatus')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    inspectionId,
+    materialId,
+    shipmentId,
+    shipmentRef,
+    facilityId,
+    locationId,
+    locationCode,
+    quantity,
+    unit,
+    status,
+    updatedAt,
+    discrepancyNote,
+    version,
+    syncStatus,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InventoryLotRow &&
+          other.id == this.id &&
+          other.inspectionId == this.inspectionId &&
+          other.materialId == this.materialId &&
+          other.shipmentId == this.shipmentId &&
+          other.shipmentRef == this.shipmentRef &&
+          other.facilityId == this.facilityId &&
+          other.locationId == this.locationId &&
+          other.locationCode == this.locationCode &&
+          other.quantity == this.quantity &&
+          other.unit == this.unit &&
+          other.status == this.status &&
+          other.updatedAt == this.updatedAt &&
+          other.discrepancyNote == this.discrepancyNote &&
+          other.version == this.version &&
+          other.syncStatus == this.syncStatus);
+}
+
+class InventoryLotsTableCompanion extends UpdateCompanion<InventoryLotRow> {
+  final Value<String> id;
+  final Value<String> inspectionId;
+  final Value<String> materialId;
+  final Value<String> shipmentId;
+  final Value<String> shipmentRef;
+  final Value<String> facilityId;
+  final Value<String> locationId;
+  final Value<String> locationCode;
+  final Value<int> quantity;
+  final Value<String> unit;
+  final Value<String> status;
+  final Value<DateTime> updatedAt;
+  final Value<String?> discrepancyNote;
+  final Value<int> version;
+  final Value<String> syncStatus;
+  final Value<int> rowid;
+  const InventoryLotsTableCompanion({
+    this.id = const Value.absent(),
+    this.inspectionId = const Value.absent(),
+    this.materialId = const Value.absent(),
+    this.shipmentId = const Value.absent(),
+    this.shipmentRef = const Value.absent(),
+    this.facilityId = const Value.absent(),
+    this.locationId = const Value.absent(),
+    this.locationCode = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.status = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.discrepancyNote = const Value.absent(),
+    this.version = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  InventoryLotsTableCompanion.insert({
+    required String id,
+    required String inspectionId,
+    required String materialId,
+    required String shipmentId,
+    required String shipmentRef,
+    required String facilityId,
+    required String locationId,
+    required String locationCode,
+    required int quantity,
+    required String unit,
+    this.status = const Value.absent(),
+    required DateTime updatedAt,
+    this.discrepancyNote = const Value.absent(),
+    this.version = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       inspectionId = Value(inspectionId),
+       materialId = Value(materialId),
+       shipmentId = Value(shipmentId),
+       shipmentRef = Value(shipmentRef),
+       facilityId = Value(facilityId),
+       locationId = Value(locationId),
+       locationCode = Value(locationCode),
+       quantity = Value(quantity),
+       unit = Value(unit),
+       updatedAt = Value(updatedAt);
+  static Insertable<InventoryLotRow> custom({
+    Expression<String>? id,
+    Expression<String>? inspectionId,
+    Expression<String>? materialId,
+    Expression<String>? shipmentId,
+    Expression<String>? shipmentRef,
+    Expression<String>? facilityId,
+    Expression<String>? locationId,
+    Expression<String>? locationCode,
+    Expression<int>? quantity,
+    Expression<String>? unit,
+    Expression<String>? status,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? discrepancyNote,
+    Expression<int>? version,
+    Expression<String>? syncStatus,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (inspectionId != null) 'inspection_id': inspectionId,
+      if (materialId != null) 'material_id': materialId,
+      if (shipmentId != null) 'shipment_id': shipmentId,
+      if (shipmentRef != null) 'shipment_ref': shipmentRef,
+      if (facilityId != null) 'facility_id': facilityId,
+      if (locationId != null) 'location_id': locationId,
+      if (locationCode != null) 'location_code': locationCode,
+      if (quantity != null) 'quantity': quantity,
+      if (unit != null) 'unit': unit,
+      if (status != null) 'status': status,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (discrepancyNote != null) 'discrepancy_note': discrepancyNote,
+      if (version != null) 'version': version,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  InventoryLotsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? inspectionId,
+    Value<String>? materialId,
+    Value<String>? shipmentId,
+    Value<String>? shipmentRef,
+    Value<String>? facilityId,
+    Value<String>? locationId,
+    Value<String>? locationCode,
+    Value<int>? quantity,
+    Value<String>? unit,
+    Value<String>? status,
+    Value<DateTime>? updatedAt,
+    Value<String?>? discrepancyNote,
+    Value<int>? version,
+    Value<String>? syncStatus,
+    Value<int>? rowid,
+  }) {
+    return InventoryLotsTableCompanion(
+      id: id ?? this.id,
+      inspectionId: inspectionId ?? this.inspectionId,
+      materialId: materialId ?? this.materialId,
+      shipmentId: shipmentId ?? this.shipmentId,
+      shipmentRef: shipmentRef ?? this.shipmentRef,
+      facilityId: facilityId ?? this.facilityId,
+      locationId: locationId ?? this.locationId,
+      locationCode: locationCode ?? this.locationCode,
+      quantity: quantity ?? this.quantity,
+      unit: unit ?? this.unit,
+      status: status ?? this.status,
+      updatedAt: updatedAt ?? this.updatedAt,
+      discrepancyNote: discrepancyNote ?? this.discrepancyNote,
+      version: version ?? this.version,
+      syncStatus: syncStatus ?? this.syncStatus,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (inspectionId.present) {
+      map['inspection_id'] = Variable<String>(inspectionId.value);
+    }
+    if (materialId.present) {
+      map['material_id'] = Variable<String>(materialId.value);
+    }
+    if (shipmentId.present) {
+      map['shipment_id'] = Variable<String>(shipmentId.value);
+    }
+    if (shipmentRef.present) {
+      map['shipment_ref'] = Variable<String>(shipmentRef.value);
+    }
+    if (facilityId.present) {
+      map['facility_id'] = Variable<String>(facilityId.value);
+    }
+    if (locationId.present) {
+      map['location_id'] = Variable<String>(locationId.value);
+    }
+    if (locationCode.present) {
+      map['location_code'] = Variable<String>(locationCode.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (discrepancyNote.present) {
+      map['discrepancy_note'] = Variable<String>(discrepancyNote.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<String>(syncStatus.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InventoryLotsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('inspectionId: $inspectionId, ')
+          ..write('materialId: $materialId, ')
+          ..write('shipmentId: $shipmentId, ')
+          ..write('shipmentRef: $shipmentRef, ')
+          ..write('facilityId: $facilityId, ')
+          ..write('locationId: $locationId, ')
+          ..write('locationCode: $locationCode, ')
+          ..write('quantity: $quantity, ')
+          ..write('unit: $unit, ')
+          ..write('status: $status, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('discrepancyNote: $discrepancyNote, ')
+          ..write('version: $version, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $StockMovementsTableTable extends StockMovementsTable
+    with TableInfo<$StockMovementsTableTable, StockMovementRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StockMovementsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _eventIdMeta = const VerificationMeta(
+    'eventId',
+  );
+  @override
+  late final GeneratedColumn<String> eventId = GeneratedColumn<String>(
+    'event_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _materialIdMeta = const VerificationMeta(
+    'materialId',
+  );
+  @override
+  late final GeneratedColumn<String> materialId = GeneratedColumn<String>(
+    'material_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES materials_table (id)',
+    ),
+  );
+  static const VerificationMeta _shipmentIdMeta = const VerificationMeta(
+    'shipmentId',
+  );
+  @override
+  late final GeneratedColumn<String> shipmentId = GeneratedColumn<String>(
+    'shipment_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES shipments_table (id)',
+    ),
+  );
+  static const VerificationMeta _shipmentRefMeta = const VerificationMeta(
+    'shipmentRef',
+  );
+  @override
+  late final GeneratedColumn<String> shipmentRef = GeneratedColumn<String>(
+    'shipment_ref',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _facilityIdMeta = const VerificationMeta(
+    'facilityId',
+  );
+  @override
+  late final GeneratedColumn<String> facilityId = GeneratedColumn<String>(
+    'facility_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fromLocationCodeMeta = const VerificationMeta(
+    'fromLocationCode',
+  );
+  @override
+  late final GeneratedColumn<String> fromLocationCode = GeneratedColumn<String>(
+    'from_location_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toLocationCodeMeta = const VerificationMeta(
+    'toLocationCode',
+  );
+  @override
+  late final GeneratedColumn<String> toLocationCode = GeneratedColumn<String>(
+    'to_location_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityDeltaMeta = const VerificationMeta(
+    'quantityDelta',
+  );
+  @override
+  late final GeneratedColumn<int> quantityDelta = GeneratedColumn<int>(
+    'quantity_delta',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _movementTypeMeta = const VerificationMeta(
+    'movementType',
+  );
+  @override
+  late final GeneratedColumn<String> movementType = GeneratedColumn<String>(
+    'movement_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _performedByMeta = const VerificationMeta(
+    'performedBy',
+  );
+  @override
+  late final GeneratedColumn<String> performedBy = GeneratedColumn<String>(
+    'performed_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
+    'occurredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> occurredAt = GeneratedColumn<DateTime>(
+    'occurred_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lotIdMeta = const VerificationMeta('lotId');
+  @override
+  late final GeneratedColumn<String> lotId = GeneratedColumn<String>(
+    'lot_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES inventory_lots_table (id)',
+    ),
+  );
+  static const VerificationMeta _quarantineIdMeta = const VerificationMeta(
+    'quarantineId',
+  );
+  @override
+  late final GeneratedColumn<String> quarantineId = GeneratedColumn<String>(
+    'quarantine_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES quarantine_records_table (id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    eventId,
+    materialId,
+    shipmentId,
+    shipmentRef,
+    facilityId,
+    fromLocationCode,
+    toLocationCode,
+    quantityDelta,
+    unit,
+    movementType,
+    performedBy,
+    occurredAt,
+    note,
+    lotId,
+    quarantineId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stock_movements_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StockMovementRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('event_id')) {
+      context.handle(
+        _eventIdMeta,
+        eventId.isAcceptableOrUnknown(data['event_id']!, _eventIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventIdMeta);
+    }
+    if (data.containsKey('material_id')) {
+      context.handle(
+        _materialIdMeta,
+        materialId.isAcceptableOrUnknown(data['material_id']!, _materialIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_materialIdMeta);
+    }
+    if (data.containsKey('shipment_id')) {
+      context.handle(
+        _shipmentIdMeta,
+        shipmentId.isAcceptableOrUnknown(data['shipment_id']!, _shipmentIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_shipmentIdMeta);
+    }
+    if (data.containsKey('shipment_ref')) {
+      context.handle(
+        _shipmentRefMeta,
+        shipmentRef.isAcceptableOrUnknown(
+          data['shipment_ref']!,
+          _shipmentRefMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_shipmentRefMeta);
+    }
+    if (data.containsKey('facility_id')) {
+      context.handle(
+        _facilityIdMeta,
+        facilityId.isAcceptableOrUnknown(data['facility_id']!, _facilityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_facilityIdMeta);
+    }
+    if (data.containsKey('from_location_code')) {
+      context.handle(
+        _fromLocationCodeMeta,
+        fromLocationCode.isAcceptableOrUnknown(
+          data['from_location_code']!,
+          _fromLocationCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fromLocationCodeMeta);
+    }
+    if (data.containsKey('to_location_code')) {
+      context.handle(
+        _toLocationCodeMeta,
+        toLocationCode.isAcceptableOrUnknown(
+          data['to_location_code']!,
+          _toLocationCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_toLocationCodeMeta);
+    }
+    if (data.containsKey('quantity_delta')) {
+      context.handle(
+        _quantityDeltaMeta,
+        quantityDelta.isAcceptableOrUnknown(
+          data['quantity_delta']!,
+          _quantityDeltaMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_quantityDeltaMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitMeta);
+    }
+    if (data.containsKey('movement_type')) {
+      context.handle(
+        _movementTypeMeta,
+        movementType.isAcceptableOrUnknown(
+          data['movement_type']!,
+          _movementTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_movementTypeMeta);
+    }
+    if (data.containsKey('performed_by')) {
+      context.handle(
+        _performedByMeta,
+        performedBy.isAcceptableOrUnknown(
+          data['performed_by']!,
+          _performedByMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_performedByMeta);
+    }
+    if (data.containsKey('occurred_at')) {
+      context.handle(
+        _occurredAtMeta,
+        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_noteMeta);
+    }
+    if (data.containsKey('lot_id')) {
+      context.handle(
+        _lotIdMeta,
+        lotId.isAcceptableOrUnknown(data['lot_id']!, _lotIdMeta),
+      );
+    }
+    if (data.containsKey('quarantine_id')) {
+      context.handle(
+        _quarantineIdMeta,
+        quarantineId.isAcceptableOrUnknown(
+          data['quarantine_id']!,
+          _quarantineIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {eventId};
+  @override
+  StockMovementRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StockMovementRow(
+      eventId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}event_id'],
+          )!,
+      materialId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}material_id'],
+          )!,
+      shipmentId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}shipment_id'],
+          )!,
+      shipmentRef:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}shipment_ref'],
+          )!,
+      facilityId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}facility_id'],
+          )!,
+      fromLocationCode:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}from_location_code'],
+          )!,
+      toLocationCode:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}to_location_code'],
+          )!,
+      quantityDelta:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}quantity_delta'],
+          )!,
+      unit:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}unit'],
+          )!,
+      movementType:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}movement_type'],
+          )!,
+      performedBy:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}performed_by'],
+          )!,
+      occurredAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}occurred_at'],
+          )!,
+      note:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}note'],
+          )!,
+      lotId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lot_id'],
+      ),
+      quarantineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quarantine_id'],
+      ),
+    );
+  }
+
+  @override
+  $StockMovementsTableTable createAlias(String alias) {
+    return $StockMovementsTableTable(attachedDatabase, alias);
+  }
+}
+
+class StockMovementRow extends DataClass
+    implements Insertable<StockMovementRow> {
+  final String eventId;
+  final String materialId;
+  final String shipmentId;
+  final String shipmentRef;
+  final String facilityId;
+  final String fromLocationCode;
+  final String toLocationCode;
+  final int quantityDelta;
+  final String unit;
+  final String movementType;
+  final String performedBy;
+  final DateTime occurredAt;
+  final String note;
+  final String? lotId;
+  final String? quarantineId;
+  const StockMovementRow({
+    required this.eventId,
+    required this.materialId,
+    required this.shipmentId,
+    required this.shipmentRef,
+    required this.facilityId,
+    required this.fromLocationCode,
+    required this.toLocationCode,
+    required this.quantityDelta,
+    required this.unit,
+    required this.movementType,
+    required this.performedBy,
+    required this.occurredAt,
+    required this.note,
+    this.lotId,
+    this.quarantineId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['event_id'] = Variable<String>(eventId);
+    map['material_id'] = Variable<String>(materialId);
+    map['shipment_id'] = Variable<String>(shipmentId);
+    map['shipment_ref'] = Variable<String>(shipmentRef);
+    map['facility_id'] = Variable<String>(facilityId);
+    map['from_location_code'] = Variable<String>(fromLocationCode);
+    map['to_location_code'] = Variable<String>(toLocationCode);
+    map['quantity_delta'] = Variable<int>(quantityDelta);
+    map['unit'] = Variable<String>(unit);
+    map['movement_type'] = Variable<String>(movementType);
+    map['performed_by'] = Variable<String>(performedBy);
+    map['occurred_at'] = Variable<DateTime>(occurredAt);
+    map['note'] = Variable<String>(note);
+    if (!nullToAbsent || lotId != null) {
+      map['lot_id'] = Variable<String>(lotId);
+    }
+    if (!nullToAbsent || quarantineId != null) {
+      map['quarantine_id'] = Variable<String>(quarantineId);
+    }
+    return map;
+  }
+
+  StockMovementsTableCompanion toCompanion(bool nullToAbsent) {
+    return StockMovementsTableCompanion(
+      eventId: Value(eventId),
+      materialId: Value(materialId),
+      shipmentId: Value(shipmentId),
+      shipmentRef: Value(shipmentRef),
+      facilityId: Value(facilityId),
+      fromLocationCode: Value(fromLocationCode),
+      toLocationCode: Value(toLocationCode),
+      quantityDelta: Value(quantityDelta),
+      unit: Value(unit),
+      movementType: Value(movementType),
+      performedBy: Value(performedBy),
+      occurredAt: Value(occurredAt),
+      note: Value(note),
+      lotId:
+          lotId == null && nullToAbsent ? const Value.absent() : Value(lotId),
+      quarantineId:
+          quarantineId == null && nullToAbsent
+              ? const Value.absent()
+              : Value(quarantineId),
+    );
+  }
+
+  factory StockMovementRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StockMovementRow(
+      eventId: serializer.fromJson<String>(json['eventId']),
+      materialId: serializer.fromJson<String>(json['materialId']),
+      shipmentId: serializer.fromJson<String>(json['shipmentId']),
+      shipmentRef: serializer.fromJson<String>(json['shipmentRef']),
+      facilityId: serializer.fromJson<String>(json['facilityId']),
+      fromLocationCode: serializer.fromJson<String>(json['fromLocationCode']),
+      toLocationCode: serializer.fromJson<String>(json['toLocationCode']),
+      quantityDelta: serializer.fromJson<int>(json['quantityDelta']),
+      unit: serializer.fromJson<String>(json['unit']),
+      movementType: serializer.fromJson<String>(json['movementType']),
+      performedBy: serializer.fromJson<String>(json['performedBy']),
+      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
+      note: serializer.fromJson<String>(json['note']),
+      lotId: serializer.fromJson<String?>(json['lotId']),
+      quarantineId: serializer.fromJson<String?>(json['quarantineId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'eventId': serializer.toJson<String>(eventId),
+      'materialId': serializer.toJson<String>(materialId),
+      'shipmentId': serializer.toJson<String>(shipmentId),
+      'shipmentRef': serializer.toJson<String>(shipmentRef),
+      'facilityId': serializer.toJson<String>(facilityId),
+      'fromLocationCode': serializer.toJson<String>(fromLocationCode),
+      'toLocationCode': serializer.toJson<String>(toLocationCode),
+      'quantityDelta': serializer.toJson<int>(quantityDelta),
+      'unit': serializer.toJson<String>(unit),
+      'movementType': serializer.toJson<String>(movementType),
+      'performedBy': serializer.toJson<String>(performedBy),
+      'occurredAt': serializer.toJson<DateTime>(occurredAt),
+      'note': serializer.toJson<String>(note),
+      'lotId': serializer.toJson<String?>(lotId),
+      'quarantineId': serializer.toJson<String?>(quarantineId),
+    };
+  }
+
+  StockMovementRow copyWith({
+    String? eventId,
+    String? materialId,
+    String? shipmentId,
+    String? shipmentRef,
+    String? facilityId,
+    String? fromLocationCode,
+    String? toLocationCode,
+    int? quantityDelta,
+    String? unit,
+    String? movementType,
+    String? performedBy,
+    DateTime? occurredAt,
+    String? note,
+    Value<String?> lotId = const Value.absent(),
+    Value<String?> quarantineId = const Value.absent(),
+  }) => StockMovementRow(
+    eventId: eventId ?? this.eventId,
+    materialId: materialId ?? this.materialId,
+    shipmentId: shipmentId ?? this.shipmentId,
+    shipmentRef: shipmentRef ?? this.shipmentRef,
+    facilityId: facilityId ?? this.facilityId,
+    fromLocationCode: fromLocationCode ?? this.fromLocationCode,
+    toLocationCode: toLocationCode ?? this.toLocationCode,
+    quantityDelta: quantityDelta ?? this.quantityDelta,
+    unit: unit ?? this.unit,
+    movementType: movementType ?? this.movementType,
+    performedBy: performedBy ?? this.performedBy,
+    occurredAt: occurredAt ?? this.occurredAt,
+    note: note ?? this.note,
+    lotId: lotId.present ? lotId.value : this.lotId,
+    quarantineId: quarantineId.present ? quarantineId.value : this.quarantineId,
+  );
+  StockMovementRow copyWithCompanion(StockMovementsTableCompanion data) {
+    return StockMovementRow(
+      eventId: data.eventId.present ? data.eventId.value : this.eventId,
+      materialId:
+          data.materialId.present ? data.materialId.value : this.materialId,
+      shipmentId:
+          data.shipmentId.present ? data.shipmentId.value : this.shipmentId,
+      shipmentRef:
+          data.shipmentRef.present ? data.shipmentRef.value : this.shipmentRef,
+      facilityId:
+          data.facilityId.present ? data.facilityId.value : this.facilityId,
+      fromLocationCode:
+          data.fromLocationCode.present
+              ? data.fromLocationCode.value
+              : this.fromLocationCode,
+      toLocationCode:
+          data.toLocationCode.present
+              ? data.toLocationCode.value
+              : this.toLocationCode,
+      quantityDelta:
+          data.quantityDelta.present
+              ? data.quantityDelta.value
+              : this.quantityDelta,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      movementType:
+          data.movementType.present
+              ? data.movementType.value
+              : this.movementType,
+      performedBy:
+          data.performedBy.present ? data.performedBy.value : this.performedBy,
+      occurredAt:
+          data.occurredAt.present ? data.occurredAt.value : this.occurredAt,
+      note: data.note.present ? data.note.value : this.note,
+      lotId: data.lotId.present ? data.lotId.value : this.lotId,
+      quarantineId:
+          data.quarantineId.present
+              ? data.quarantineId.value
+              : this.quarantineId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockMovementRow(')
+          ..write('eventId: $eventId, ')
+          ..write('materialId: $materialId, ')
+          ..write('shipmentId: $shipmentId, ')
+          ..write('shipmentRef: $shipmentRef, ')
+          ..write('facilityId: $facilityId, ')
+          ..write('fromLocationCode: $fromLocationCode, ')
+          ..write('toLocationCode: $toLocationCode, ')
+          ..write('quantityDelta: $quantityDelta, ')
+          ..write('unit: $unit, ')
+          ..write('movementType: $movementType, ')
+          ..write('performedBy: $performedBy, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('note: $note, ')
+          ..write('lotId: $lotId, ')
+          ..write('quarantineId: $quarantineId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    eventId,
+    materialId,
+    shipmentId,
+    shipmentRef,
+    facilityId,
+    fromLocationCode,
+    toLocationCode,
+    quantityDelta,
+    unit,
+    movementType,
+    performedBy,
+    occurredAt,
+    note,
+    lotId,
+    quarantineId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StockMovementRow &&
+          other.eventId == this.eventId &&
+          other.materialId == this.materialId &&
+          other.shipmentId == this.shipmentId &&
+          other.shipmentRef == this.shipmentRef &&
+          other.facilityId == this.facilityId &&
+          other.fromLocationCode == this.fromLocationCode &&
+          other.toLocationCode == this.toLocationCode &&
+          other.quantityDelta == this.quantityDelta &&
+          other.unit == this.unit &&
+          other.movementType == this.movementType &&
+          other.performedBy == this.performedBy &&
+          other.occurredAt == this.occurredAt &&
+          other.note == this.note &&
+          other.lotId == this.lotId &&
+          other.quarantineId == this.quarantineId);
+}
+
+class StockMovementsTableCompanion extends UpdateCompanion<StockMovementRow> {
+  final Value<String> eventId;
+  final Value<String> materialId;
+  final Value<String> shipmentId;
+  final Value<String> shipmentRef;
+  final Value<String> facilityId;
+  final Value<String> fromLocationCode;
+  final Value<String> toLocationCode;
+  final Value<int> quantityDelta;
+  final Value<String> unit;
+  final Value<String> movementType;
+  final Value<String> performedBy;
+  final Value<DateTime> occurredAt;
+  final Value<String> note;
+  final Value<String?> lotId;
+  final Value<String?> quarantineId;
+  final Value<int> rowid;
+  const StockMovementsTableCompanion({
+    this.eventId = const Value.absent(),
+    this.materialId = const Value.absent(),
+    this.shipmentId = const Value.absent(),
+    this.shipmentRef = const Value.absent(),
+    this.facilityId = const Value.absent(),
+    this.fromLocationCode = const Value.absent(),
+    this.toLocationCode = const Value.absent(),
+    this.quantityDelta = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.movementType = const Value.absent(),
+    this.performedBy = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.note = const Value.absent(),
+    this.lotId = const Value.absent(),
+    this.quarantineId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StockMovementsTableCompanion.insert({
+    required String eventId,
+    required String materialId,
+    required String shipmentId,
+    required String shipmentRef,
+    required String facilityId,
+    required String fromLocationCode,
+    required String toLocationCode,
+    required int quantityDelta,
+    required String unit,
+    required String movementType,
+    required String performedBy,
+    required DateTime occurredAt,
+    required String note,
+    this.lotId = const Value.absent(),
+    this.quarantineId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : eventId = Value(eventId),
+       materialId = Value(materialId),
+       shipmentId = Value(shipmentId),
+       shipmentRef = Value(shipmentRef),
+       facilityId = Value(facilityId),
+       fromLocationCode = Value(fromLocationCode),
+       toLocationCode = Value(toLocationCode),
+       quantityDelta = Value(quantityDelta),
+       unit = Value(unit),
+       movementType = Value(movementType),
+       performedBy = Value(performedBy),
+       occurredAt = Value(occurredAt),
+       note = Value(note);
+  static Insertable<StockMovementRow> custom({
+    Expression<String>? eventId,
+    Expression<String>? materialId,
+    Expression<String>? shipmentId,
+    Expression<String>? shipmentRef,
+    Expression<String>? facilityId,
+    Expression<String>? fromLocationCode,
+    Expression<String>? toLocationCode,
+    Expression<int>? quantityDelta,
+    Expression<String>? unit,
+    Expression<String>? movementType,
+    Expression<String>? performedBy,
+    Expression<DateTime>? occurredAt,
+    Expression<String>? note,
+    Expression<String>? lotId,
+    Expression<String>? quarantineId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (eventId != null) 'event_id': eventId,
+      if (materialId != null) 'material_id': materialId,
+      if (shipmentId != null) 'shipment_id': shipmentId,
+      if (shipmentRef != null) 'shipment_ref': shipmentRef,
+      if (facilityId != null) 'facility_id': facilityId,
+      if (fromLocationCode != null) 'from_location_code': fromLocationCode,
+      if (toLocationCode != null) 'to_location_code': toLocationCode,
+      if (quantityDelta != null) 'quantity_delta': quantityDelta,
+      if (unit != null) 'unit': unit,
+      if (movementType != null) 'movement_type': movementType,
+      if (performedBy != null) 'performed_by': performedBy,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (note != null) 'note': note,
+      if (lotId != null) 'lot_id': lotId,
+      if (quarantineId != null) 'quarantine_id': quarantineId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StockMovementsTableCompanion copyWith({
+    Value<String>? eventId,
+    Value<String>? materialId,
+    Value<String>? shipmentId,
+    Value<String>? shipmentRef,
+    Value<String>? facilityId,
+    Value<String>? fromLocationCode,
+    Value<String>? toLocationCode,
+    Value<int>? quantityDelta,
+    Value<String>? unit,
+    Value<String>? movementType,
+    Value<String>? performedBy,
+    Value<DateTime>? occurredAt,
+    Value<String>? note,
+    Value<String?>? lotId,
+    Value<String?>? quarantineId,
+    Value<int>? rowid,
+  }) {
+    return StockMovementsTableCompanion(
+      eventId: eventId ?? this.eventId,
+      materialId: materialId ?? this.materialId,
+      shipmentId: shipmentId ?? this.shipmentId,
+      shipmentRef: shipmentRef ?? this.shipmentRef,
+      facilityId: facilityId ?? this.facilityId,
+      fromLocationCode: fromLocationCode ?? this.fromLocationCode,
+      toLocationCode: toLocationCode ?? this.toLocationCode,
+      quantityDelta: quantityDelta ?? this.quantityDelta,
+      unit: unit ?? this.unit,
+      movementType: movementType ?? this.movementType,
+      performedBy: performedBy ?? this.performedBy,
+      occurredAt: occurredAt ?? this.occurredAt,
+      note: note ?? this.note,
+      lotId: lotId ?? this.lotId,
+      quarantineId: quarantineId ?? this.quarantineId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (eventId.present) {
+      map['event_id'] = Variable<String>(eventId.value);
+    }
+    if (materialId.present) {
+      map['material_id'] = Variable<String>(materialId.value);
+    }
+    if (shipmentId.present) {
+      map['shipment_id'] = Variable<String>(shipmentId.value);
+    }
+    if (shipmentRef.present) {
+      map['shipment_ref'] = Variable<String>(shipmentRef.value);
+    }
+    if (facilityId.present) {
+      map['facility_id'] = Variable<String>(facilityId.value);
+    }
+    if (fromLocationCode.present) {
+      map['from_location_code'] = Variable<String>(fromLocationCode.value);
+    }
+    if (toLocationCode.present) {
+      map['to_location_code'] = Variable<String>(toLocationCode.value);
+    }
+    if (quantityDelta.present) {
+      map['quantity_delta'] = Variable<int>(quantityDelta.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (movementType.present) {
+      map['movement_type'] = Variable<String>(movementType.value);
+    }
+    if (performedBy.present) {
+      map['performed_by'] = Variable<String>(performedBy.value);
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<DateTime>(occurredAt.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (lotId.present) {
+      map['lot_id'] = Variable<String>(lotId.value);
+    }
+    if (quarantineId.present) {
+      map['quarantine_id'] = Variable<String>(quarantineId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockMovementsTableCompanion(')
+          ..write('eventId: $eventId, ')
+          ..write('materialId: $materialId, ')
+          ..write('shipmentId: $shipmentId, ')
+          ..write('shipmentRef: $shipmentRef, ')
+          ..write('facilityId: $facilityId, ')
+          ..write('fromLocationCode: $fromLocationCode, ')
+          ..write('toLocationCode: $toLocationCode, ')
+          ..write('quantityDelta: $quantityDelta, ')
+          ..write('unit: $unit, ')
+          ..write('movementType: $movementType, ')
+          ..write('performedBy: $performedBy, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('note: $note, ')
+          ..write('lotId: $lotId, ')
+          ..write('quarantineId: $quarantineId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -14755,6 +17222,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncOutboxTableTable syncOutboxTable = $SyncOutboxTableTable(
     this,
   );
+  late final $OutboxDeliveriesTableTable outboxDeliveriesTable =
+      $OutboxDeliveriesTableTable(this);
   late final $AuditEventsTableTable auditEventsTable = $AuditEventsTableTable(
     this,
   );
@@ -14778,6 +17247,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $InspectionEvidenceTableTable(this);
   late final $QuarantineRecordsTableTable quarantineRecordsTable =
       $QuarantineRecordsTableTable(this);
+  late final $InventoryLotsTableTable inventoryLotsTable =
+      $InventoryLotsTableTable(this);
+  late final $StockMovementsTableTable stockMovementsTable =
+      $StockMovementsTableTable(this);
   late final Index idxPackingInstructionsMaterial = Index(
     'idx_packing_instructions_material',
     'CREATE INDEX idx_packing_instructions_material ON packing_instructions_table (material_id)',
@@ -14898,6 +17371,38 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_quarantine_status',
     'CREATE INDEX idx_quarantine_status ON quarantine_records_table (disposition_status)',
   );
+  late final Index idxInventoryLotsShipment = Index(
+    'idx_inventory_lots_shipment',
+    'CREATE INDEX idx_inventory_lots_shipment ON inventory_lots_table (shipment_id)',
+  );
+  late final Index idxInventoryLotsMaterial = Index(
+    'idx_inventory_lots_material',
+    'CREATE INDEX idx_inventory_lots_material ON inventory_lots_table (material_id)',
+  );
+  late final Index idxInventoryLotsLocation = Index(
+    'idx_inventory_lots_location',
+    'CREATE INDEX idx_inventory_lots_location ON inventory_lots_table (location_id)',
+  );
+  late final Index idxInventoryLotsStatus = Index(
+    'idx_inventory_lots_status',
+    'CREATE INDEX idx_inventory_lots_status ON inventory_lots_table (status)',
+  );
+  late final Index idxStockMovementsLot = Index(
+    'idx_stock_movements_lot',
+    'CREATE INDEX idx_stock_movements_lot ON stock_movements_table (lot_id)',
+  );
+  late final Index idxStockMovementsShipment = Index(
+    'idx_stock_movements_shipment',
+    'CREATE INDEX idx_stock_movements_shipment ON stock_movements_table (shipment_id)',
+  );
+  late final Index idxStockMovementsOccurred = Index(
+    'idx_stock_movements_occurred',
+    'CREATE INDEX idx_stock_movements_occurred ON stock_movements_table (occurred_at)',
+  );
+  late final Index idxStockMovementsType = Index(
+    'idx_stock_movements_type',
+    'CREATE INDEX idx_stock_movements_type ON stock_movements_table (movement_type)',
+  );
   late final MasterDataDao masterDataDao = MasterDataDao(this as AppDatabase);
   late final SyncOutboxDao syncOutboxDao = SyncOutboxDao(this as AppDatabase);
   late final PackingStandardsDao packingStandardsDao = PackingStandardsDao(
@@ -14911,6 +17416,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this as AppDatabase,
   );
   late final InspectionDao inspectionDao = InspectionDao(this as AppDatabase);
+  late final WarehouseDao warehouseDao = WarehouseDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -14921,6 +17427,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     warehouseLocationsTable,
     materialsTable,
     syncOutboxTable,
+    outboxDeliveriesTable,
     auditEventsTable,
     packingInstructionsTable,
     purchaseOrdersTable,
@@ -14932,6 +17439,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     inspectionRecordsTable,
     inspectionEvidenceTable,
     quarantineRecordsTable,
+    inventoryLotsTable,
+    stockMovementsTable,
     idxPackingInstructionsMaterial,
     idxPurchaseOrdersSupplier,
     idxPurchaseOrdersMaterial,
@@ -14962,9 +17471,24 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxQuarantineShipment,
     idxQuarantineSupplier,
     idxQuarantineStatus,
+    idxInventoryLotsShipment,
+    idxInventoryLotsMaterial,
+    idxInventoryLotsLocation,
+    idxInventoryLotsStatus,
+    idxStockMovementsLot,
+    idxStockMovementsShipment,
+    idxStockMovementsOccurred,
+    idxStockMovementsType,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'sync_outbox_table',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('outbox_deliveries_table', kind: UpdateKind.delete)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'inspection_records_table',
@@ -16624,6 +19148,28 @@ final class $$WarehouseLocationsTableTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$InventoryLotsTableTable, List<InventoryLotRow>>
+  _inventoryLotsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.inventoryLotsTable,
+        aliasName:
+            'warehouse_locations_table__id__inventory_lots_table__location_id',
+      );
+
+  $$InventoryLotsTableTableProcessedTableManager get inventoryLotsTableRefs {
+    final manager = $$InventoryLotsTableTableTableManager(
+      $_db,
+      $_db.inventoryLotsTable,
+    ).filter((f) => f.locationId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _inventoryLotsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$WarehouseLocationsTableTableFilterComposer
@@ -16691,6 +19237,31 @@ class $$WarehouseLocationsTableTableFilterComposer
           }) => $$MaterialsTableTableFilterComposer(
             $db: $db,
             $table: $db.materialsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> inventoryLotsTableRefs(
+    Expression<bool> Function($$InventoryLotsTableTableFilterComposer f) f,
+  ) {
+    final $$InventoryLotsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.inventoryLotsTable,
+      getReferencedColumn: (t) => t.locationId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoryLotsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.inventoryLotsTable,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -16814,6 +19385,32 @@ class $$WarehouseLocationsTableTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> inventoryLotsTableRefs<T extends Object>(
+    Expression<T> Function($$InventoryLotsTableTableAnnotationComposer a) f,
+  ) {
+    final $$InventoryLotsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.inventoryLotsTable,
+          getReferencedColumn: (t) => t.locationId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InventoryLotsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.inventoryLotsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$WarehouseLocationsTableTableTableManager
@@ -16829,7 +19426,10 @@ class $$WarehouseLocationsTableTableTableManager
           $$WarehouseLocationsTableTableUpdateCompanionBuilder,
           (WarehouseLocationRow, $$WarehouseLocationsTableTableReferences),
           WarehouseLocationRow,
-          PrefetchHooks Function({bool materialsTableRefs})
+          PrefetchHooks Function({
+            bool materialsTableRefs,
+            bool inventoryLotsTableRefs,
+          })
         > {
   $$WarehouseLocationsTableTableTableManager(
     _$AppDatabase db,
@@ -16914,11 +19514,15 @@ class $$WarehouseLocationsTableTableTableManager
                         ),
                       )
                       .toList(),
-          prefetchHooksCallback: ({materialsTableRefs = false}) {
+          prefetchHooksCallback: ({
+            materialsTableRefs = false,
+            inventoryLotsTableRefs = false,
+          }) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
                 if (materialsTableRefs) db.materialsTable,
+                if (inventoryLotsTableRefs) db.inventoryLotsTable,
               ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
@@ -16944,6 +19548,27 @@ class $$WarehouseLocationsTableTableTableManager
                       referencedColumn: 'default_location_id',
                       typedResults: items,
                     ),
+                  if (inventoryLotsTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                      WarehouseLocationRow,
+                      $WarehouseLocationsTableTable,
+                      InventoryLotRow,
+                      $InventoryLotsTableTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$WarehouseLocationsTableTableReferences
+                          ._inventoryLotsTableRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$WarehouseLocationsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).inventoryLotsTableRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'location_id',
+                      typedResults: items,
+                    ),
                 ];
               },
             );
@@ -16964,7 +19589,10 @@ typedef $$WarehouseLocationsTableTableProcessedTableManager =
       $$WarehouseLocationsTableTableUpdateCompanionBuilder,
       (WarehouseLocationRow, $$WarehouseLocationsTableTableReferences),
       WarehouseLocationRow,
-      PrefetchHooks Function({bool materialsTableRefs})
+      PrefetchHooks Function({
+        bool materialsTableRefs,
+        bool inventoryLotsTableRefs,
+      })
     >;
 typedef $$MaterialsTableTableCreateCompanionBuilder =
     MaterialsTableCompanion Function({
@@ -17164,6 +19792,48 @@ final class $$MaterialsTableTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _quarantineRecordsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$InventoryLotsTableTable, List<InventoryLotRow>>
+  _inventoryLotsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.inventoryLotsTable,
+        aliasName: 'materials_table__id__inventory_lots_table__material_id',
+      );
+
+  $$InventoryLotsTableTableProcessedTableManager get inventoryLotsTableRefs {
+    final manager = $$InventoryLotsTableTableTableManager(
+      $_db,
+      $_db.inventoryLotsTable,
+    ).filter((f) => f.materialId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _inventoryLotsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$StockMovementsTableTable, List<StockMovementRow>>
+  _stockMovementsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.stockMovementsTable,
+        aliasName: 'materials_table__id__stock_movements_table__material_id',
+      );
+
+  $$StockMovementsTableTableProcessedTableManager get stockMovementsTableRefs {
+    final manager = $$StockMovementsTableTableTableManager(
+      $_db,
+      $_db.stockMovementsTable,
+    ).filter((f) => f.materialId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _stockMovementsTableRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -17428,6 +20098,56 @@ class $$MaterialsTableTableFilterComposer
                     $removeJoinBuilderFromRootComposer,
               ),
         );
+    return f(composer);
+  }
+
+  Expression<bool> inventoryLotsTableRefs(
+    Expression<bool> Function($$InventoryLotsTableTableFilterComposer f) f,
+  ) {
+    final $$InventoryLotsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.inventoryLotsTable,
+      getReferencedColumn: (t) => t.materialId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoryLotsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.inventoryLotsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> stockMovementsTableRefs(
+    Expression<bool> Function($$StockMovementsTableTableFilterComposer f) f,
+  ) {
+    final $$StockMovementsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stockMovementsTable,
+      getReferencedColumn: (t) => t.materialId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StockMovementsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.stockMovementsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -17814,6 +20534,58 @@ class $$MaterialsTableTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> inventoryLotsTableRefs<T extends Object>(
+    Expression<T> Function($$InventoryLotsTableTableAnnotationComposer a) f,
+  ) {
+    final $$InventoryLotsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.inventoryLotsTable,
+          getReferencedColumn: (t) => t.materialId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InventoryLotsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.inventoryLotsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> stockMovementsTableRefs<T extends Object>(
+    Expression<T> Function($$StockMovementsTableTableAnnotationComposer a) f,
+  ) {
+    final $$StockMovementsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.stockMovementsTable,
+          getReferencedColumn: (t) => t.materialId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$StockMovementsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.stockMovementsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$MaterialsTableTableTableManager
@@ -17837,6 +20609,8 @@ class $$MaterialsTableTableTableManager
             bool shipmentsTableRefs,
             bool inspectionRecordsTableRefs,
             bool quarantineRecordsTableRefs,
+            bool inventoryLotsTableRefs,
+            bool stockMovementsTableRefs,
           })
         > {
   $$MaterialsTableTableTableManager(
@@ -17954,6 +20728,8 @@ class $$MaterialsTableTableTableManager
             shipmentsTableRefs = false,
             inspectionRecordsTableRefs = false,
             quarantineRecordsTableRefs = false,
+            inventoryLotsTableRefs = false,
+            stockMovementsTableRefs = false,
           }) {
             return PrefetchHooks(
               db: db,
@@ -17963,6 +20739,8 @@ class $$MaterialsTableTableTableManager
                 if (shipmentsTableRefs) db.shipmentsTable,
                 if (inspectionRecordsTableRefs) db.inspectionRecordsTable,
                 if (quarantineRecordsTableRefs) db.quarantineRecordsTable,
+                if (inventoryLotsTableRefs) db.inventoryLotsTable,
+                if (stockMovementsTableRefs) db.stockMovementsTable,
               ],
               addJoins: <
                 T extends TableManagerState<
@@ -18117,6 +20895,48 @@ class $$MaterialsTableTableTableManager
                       referencedColumn: 'material_id',
                       typedResults: items,
                     ),
+                  if (inventoryLotsTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                      MaterialRow,
+                      $MaterialsTableTable,
+                      InventoryLotRow,
+                      $InventoryLotsTableTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$MaterialsTableTableReferences
+                          ._inventoryLotsTableRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$MaterialsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).inventoryLotsTableRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'material_id',
+                      typedResults: items,
+                    ),
+                  if (stockMovementsTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                      MaterialRow,
+                      $MaterialsTableTable,
+                      StockMovementRow,
+                      $StockMovementsTableTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$MaterialsTableTableReferences
+                          ._stockMovementsTableRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$MaterialsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).stockMovementsTableRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'material_id',
+                      typedResults: items,
+                    ),
                 ];
               },
             );
@@ -18145,6 +20965,8 @@ typedef $$MaterialsTableTableProcessedTableManager =
         bool shipmentsTableRefs,
         bool inspectionRecordsTableRefs,
         bool quarantineRecordsTableRefs,
+        bool inventoryLotsTableRefs,
+        bool stockMovementsTableRefs,
       })
     >;
 typedef $$SyncOutboxTableTableCreateCompanionBuilder =
@@ -18177,6 +20999,44 @@ typedef $$SyncOutboxTableTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<int> rowid,
     });
+
+final class $$SyncOutboxTableTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $SyncOutboxTableTable, SyncOutboxRow> {
+  $$SyncOutboxTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<
+    $OutboxDeliveriesTableTable,
+    List<OutboxDeliveryRow>
+  >
+  _outboxDeliveriesTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.outboxDeliveriesTable,
+        aliasName:
+            'sync_outbox_table__event_id__outbox_deliveries_table__event_id',
+      );
+
+  $$OutboxDeliveriesTableTableProcessedTableManager
+  get outboxDeliveriesTableRefs {
+    final manager = $$OutboxDeliveriesTableTableTableManager(
+      $_db,
+      $_db.outboxDeliveriesTable,
+    ).filter(
+      (f) => f.eventId.eventId.sqlEquals($_itemColumn<String>('event_id')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(
+      _outboxDeliveriesTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
 
 class $$SyncOutboxTableTableFilterComposer
     extends Composer<_$AppDatabase, $SyncOutboxTableTable> {
@@ -18241,6 +21101,32 @@ class $$SyncOutboxTableTableFilterComposer
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> outboxDeliveriesTableRefs(
+    Expression<bool> Function($$OutboxDeliveriesTableTableFilterComposer f) f,
+  ) {
+    final $$OutboxDeliveriesTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.eventId,
+          referencedTable: $db.outboxDeliveriesTable,
+          getReferencedColumn: (t) => t.eventId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$OutboxDeliveriesTableTableFilterComposer(
+                $db: $db,
+                $table: $db.outboxDeliveriesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$SyncOutboxTableTableOrderingComposer
@@ -18363,6 +21249,32 @@ class $$SyncOutboxTableTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> outboxDeliveriesTableRefs<T extends Object>(
+    Expression<T> Function($$OutboxDeliveriesTableTableAnnotationComposer a) f,
+  ) {
+    final $$OutboxDeliveriesTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.eventId,
+          referencedTable: $db.outboxDeliveriesTable,
+          getReferencedColumn: (t) => t.eventId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$OutboxDeliveriesTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.outboxDeliveriesTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$SyncOutboxTableTableTableManager
@@ -18376,12 +21288,9 @@ class $$SyncOutboxTableTableTableManager
           $$SyncOutboxTableTableAnnotationComposer,
           $$SyncOutboxTableTableCreateCompanionBuilder,
           $$SyncOutboxTableTableUpdateCompanionBuilder,
-          (
-            SyncOutboxRow,
-            BaseReferences<_$AppDatabase, $SyncOutboxTableTable, SyncOutboxRow>,
-          ),
+          (SyncOutboxRow, $$SyncOutboxTableTableReferences),
           SyncOutboxRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool outboxDeliveriesTableRefs})
         > {
   $$SyncOutboxTableTableTableManager(
     _$AppDatabase db,
@@ -18467,15 +21376,44 @@ class $$SyncOutboxTableTableTableManager
                           e.readTable<$SyncOutboxTableTable, SyncOutboxRow>(
                             table,
                           ),
-                          BaseReferences<
-                            _$AppDatabase,
-                            $SyncOutboxTableTable,
-                            SyncOutboxRow
-                          >(db, table, e),
+                          $$SyncOutboxTableTableReferences(db, table, e),
                         ),
                       )
                       .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({outboxDeliveriesTableRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (outboxDeliveriesTableRefs) db.outboxDeliveriesTable,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (outboxDeliveriesTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                      SyncOutboxRow,
+                      $SyncOutboxTableTable,
+                      OutboxDeliveryRow,
+                      $OutboxDeliveriesTableTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$SyncOutboxTableTableReferences
+                          ._outboxDeliveriesTableRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$SyncOutboxTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outboxDeliveriesTableRefs,
+                      currentColumn: 'event_id',
+                      referencedColumn: 'event_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -18490,12 +21428,438 @@ typedef $$SyncOutboxTableTableProcessedTableManager =
       $$SyncOutboxTableTableAnnotationComposer,
       $$SyncOutboxTableTableCreateCompanionBuilder,
       $$SyncOutboxTableTableUpdateCompanionBuilder,
-      (
-        SyncOutboxRow,
-        BaseReferences<_$AppDatabase, $SyncOutboxTableTable, SyncOutboxRow>,
-      ),
+      (SyncOutboxRow, $$SyncOutboxTableTableReferences),
       SyncOutboxRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool outboxDeliveriesTableRefs})
+    >;
+typedef $$OutboxDeliveriesTableTableCreateCompanionBuilder =
+    OutboxDeliveriesTableCompanion Function({
+      required String eventId,
+      required String destination,
+      Value<String> status,
+      Value<int> attemptCount,
+      Value<DateTime?> nextAttemptAt,
+      Value<DateTime?> lockedUntil,
+      Value<String?> lastError,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$OutboxDeliveriesTableTableUpdateCompanionBuilder =
+    OutboxDeliveriesTableCompanion Function({
+      Value<String> eventId,
+      Value<String> destination,
+      Value<String> status,
+      Value<int> attemptCount,
+      Value<DateTime?> nextAttemptAt,
+      Value<DateTime?> lockedUntil,
+      Value<String?> lastError,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$OutboxDeliveriesTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $OutboxDeliveriesTableTable,
+          OutboxDeliveryRow
+        > {
+  $$OutboxDeliveriesTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SyncOutboxTableTable _eventIdTable(_$AppDatabase db) =>
+      db.syncOutboxTable.createAlias(
+        'outbox_deliveries_table__event_id__sync_outbox_table__event_id',
+      );
+
+  $$SyncOutboxTableTableProcessedTableManager get eventId {
+    final $_column = $_itemColumn<String>('event_id')!;
+
+    final manager = $$SyncOutboxTableTableTableManager(
+      $_db,
+      $_db.syncOutboxTable,
+    ).filter((f) => f.eventId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_eventIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$OutboxDeliveriesTableTableFilterComposer
+    extends Composer<_$AppDatabase, $OutboxDeliveriesTableTable> {
+  $$OutboxDeliveriesTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get destination => $composableBuilder(
+    column: $table.destination,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attemptCount => $composableBuilder(
+    column: $table.attemptCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lockedUntil => $composableBuilder(
+    column: $table.lockedUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SyncOutboxTableTableFilterComposer get eventId {
+    final $$SyncOutboxTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.syncOutboxTable,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SyncOutboxTableTableFilterComposer(
+            $db: $db,
+            $table: $db.syncOutboxTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OutboxDeliveriesTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $OutboxDeliveriesTableTable> {
+  $$OutboxDeliveriesTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get destination => $composableBuilder(
+    column: $table.destination,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attemptCount => $composableBuilder(
+    column: $table.attemptCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lockedUntil => $composableBuilder(
+    column: $table.lockedUntil,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SyncOutboxTableTableOrderingComposer get eventId {
+    final $$SyncOutboxTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.syncOutboxTable,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SyncOutboxTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.syncOutboxTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OutboxDeliveriesTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OutboxDeliveriesTableTable> {
+  $$OutboxDeliveriesTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get destination => $composableBuilder(
+    column: $table.destination,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get attemptCount => $composableBuilder(
+    column: $table.attemptCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get nextAttemptAt => $composableBuilder(
+    column: $table.nextAttemptAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lockedUntil => $composableBuilder(
+    column: $table.lockedUntil,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$SyncOutboxTableTableAnnotationComposer get eventId {
+    final $$SyncOutboxTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.syncOutboxTable,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SyncOutboxTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.syncOutboxTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OutboxDeliveriesTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OutboxDeliveriesTableTable,
+          OutboxDeliveryRow,
+          $$OutboxDeliveriesTableTableFilterComposer,
+          $$OutboxDeliveriesTableTableOrderingComposer,
+          $$OutboxDeliveriesTableTableAnnotationComposer,
+          $$OutboxDeliveriesTableTableCreateCompanionBuilder,
+          $$OutboxDeliveriesTableTableUpdateCompanionBuilder,
+          (OutboxDeliveryRow, $$OutboxDeliveriesTableTableReferences),
+          OutboxDeliveryRow,
+          PrefetchHooks Function({bool eventId})
+        > {
+  $$OutboxDeliveriesTableTableTableManager(
+    _$AppDatabase db,
+    $OutboxDeliveriesTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$OutboxDeliveriesTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer:
+              () => $$OutboxDeliveriesTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$OutboxDeliveriesTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> eventId = const Value.absent(),
+                Value<String> destination = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int> attemptCount = const Value.absent(),
+                Value<DateTime?> nextAttemptAt = const Value.absent(),
+                Value<DateTime?> lockedUntil = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OutboxDeliveriesTableCompanion(
+                eventId: eventId,
+                destination: destination,
+                status: status,
+                attemptCount: attemptCount,
+                nextAttemptAt: nextAttemptAt,
+                lockedUntil: lockedUntil,
+                lastError: lastError,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String eventId,
+                required String destination,
+                Value<String> status = const Value.absent(),
+                Value<int> attemptCount = const Value.absent(),
+                Value<DateTime?> nextAttemptAt = const Value.absent(),
+                Value<DateTime?> lockedUntil = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => OutboxDeliveriesTableCompanion.insert(
+                eventId: eventId,
+                destination: destination,
+                status: status,
+                attemptCount: attemptCount,
+                nextAttemptAt: nextAttemptAt,
+                lockedUntil: lockedUntil,
+                lastError: lastError,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<
+                            $OutboxDeliveriesTableTable,
+                            OutboxDeliveryRow
+                          >(table),
+                          $$OutboxDeliveriesTableTableReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: ({eventId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                T extends TableManagerState<
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic
+                >
+              >(state) {
+                if (eventId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.eventId,
+                            referencedTable:
+                                $$OutboxDeliveriesTableTableReferences
+                                    ._eventIdTable(db),
+                            referencedColumn:
+                                $$OutboxDeliveriesTableTableReferences
+                                    ._eventIdTable(db)
+                                    .eventId,
+                          )
+                          as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$OutboxDeliveriesTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OutboxDeliveriesTableTable,
+      OutboxDeliveryRow,
+      $$OutboxDeliveriesTableTableFilterComposer,
+      $$OutboxDeliveriesTableTableOrderingComposer,
+      $$OutboxDeliveriesTableTableAnnotationComposer,
+      $$OutboxDeliveriesTableTableCreateCompanionBuilder,
+      $$OutboxDeliveriesTableTableUpdateCompanionBuilder,
+      (OutboxDeliveryRow, $$OutboxDeliveriesTableTableReferences),
+      OutboxDeliveryRow,
+      PrefetchHooks Function({bool eventId})
     >;
 typedef $$AuditEventsTableTableCreateCompanionBuilder =
     AuditEventsTableCompanion Function({
@@ -21777,6 +25141,48 @@ final class $$ShipmentsTableTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$InventoryLotsTableTable, List<InventoryLotRow>>
+  _inventoryLotsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.inventoryLotsTable,
+        aliasName: 'shipments_table__id__inventory_lots_table__shipment_id',
+      );
+
+  $$InventoryLotsTableTableProcessedTableManager get inventoryLotsTableRefs {
+    final manager = $$InventoryLotsTableTableTableManager(
+      $_db,
+      $_db.inventoryLotsTable,
+    ).filter((f) => f.shipmentId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _inventoryLotsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$StockMovementsTableTable, List<StockMovementRow>>
+  _stockMovementsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.stockMovementsTable,
+        aliasName: 'shipments_table__id__stock_movements_table__shipment_id',
+      );
+
+  $$StockMovementsTableTableProcessedTableManager get stockMovementsTableRefs {
+    final manager = $$StockMovementsTableTableTableManager(
+      $_db,
+      $_db.stockMovementsTable,
+    ).filter((f) => f.shipmentId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _stockMovementsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ShipmentsTableTableFilterComposer
@@ -22098,6 +25504,56 @@ class $$ShipmentsTableTableFilterComposer
                     $removeJoinBuilderFromRootComposer,
               ),
         );
+    return f(composer);
+  }
+
+  Expression<bool> inventoryLotsTableRefs(
+    Expression<bool> Function($$InventoryLotsTableTableFilterComposer f) f,
+  ) {
+    final $$InventoryLotsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.inventoryLotsTable,
+      getReferencedColumn: (t) => t.shipmentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoryLotsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.inventoryLotsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> stockMovementsTableRefs(
+    Expression<bool> Function($$StockMovementsTableTableFilterComposer f) f,
+  ) {
+    final $$StockMovementsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stockMovementsTable,
+      getReferencedColumn: (t) => t.shipmentId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StockMovementsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.stockMovementsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -22629,6 +26085,58 @@ class $$ShipmentsTableTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> inventoryLotsTableRefs<T extends Object>(
+    Expression<T> Function($$InventoryLotsTableTableAnnotationComposer a) f,
+  ) {
+    final $$InventoryLotsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.inventoryLotsTable,
+          getReferencedColumn: (t) => t.shipmentId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InventoryLotsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.inventoryLotsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> stockMovementsTableRefs<T extends Object>(
+    Expression<T> Function($$StockMovementsTableTableAnnotationComposer a) f,
+  ) {
+    final $$StockMovementsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.stockMovementsTable,
+          getReferencedColumn: (t) => t.shipmentId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$StockMovementsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.stockMovementsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ShipmentsTableTableTableManager
@@ -22652,6 +26160,8 @@ class $$ShipmentsTableTableTableManager
             bool vehicleArrivalsTableRefs,
             bool inspectionRecordsTableRefs,
             bool quarantineRecordsTableRefs,
+            bool inventoryLotsTableRefs,
+            bool stockMovementsTableRefs,
           })
         > {
   $$ShipmentsTableTableTableManager(
@@ -22825,6 +26335,8 @@ class $$ShipmentsTableTableTableManager
             vehicleArrivalsTableRefs = false,
             inspectionRecordsTableRefs = false,
             quarantineRecordsTableRefs = false,
+            inventoryLotsTableRefs = false,
+            stockMovementsTableRefs = false,
           }) {
             return PrefetchHooks(
               db: db,
@@ -22833,6 +26345,8 @@ class $$ShipmentsTableTableTableManager
                 if (vehicleArrivalsTableRefs) db.vehicleArrivalsTable,
                 if (inspectionRecordsTableRefs) db.inspectionRecordsTable,
                 if (quarantineRecordsTableRefs) db.quarantineRecordsTable,
+                if (inventoryLotsTableRefs) db.inventoryLotsTable,
+                if (stockMovementsTableRefs) db.stockMovementsTable,
               ],
               addJoins: <
                 T extends TableManagerState<
@@ -22980,6 +26494,48 @@ class $$ShipmentsTableTableTableManager
                       referencedColumn: 'shipment_id',
                       typedResults: items,
                     ),
+                  if (inventoryLotsTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                      ShipmentRow,
+                      $ShipmentsTableTable,
+                      InventoryLotRow,
+                      $InventoryLotsTableTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ShipmentsTableTableReferences
+                          ._inventoryLotsTableRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$ShipmentsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).inventoryLotsTableRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'shipment_id',
+                      typedResults: items,
+                    ),
+                  if (stockMovementsTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                      ShipmentRow,
+                      $ShipmentsTableTable,
+                      StockMovementRow,
+                      $StockMovementsTableTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ShipmentsTableTableReferences
+                          ._stockMovementsTableRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$ShipmentsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).stockMovementsTableRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'shipment_id',
+                      typedResults: items,
+                    ),
                 ];
               },
             );
@@ -23008,6 +26564,8 @@ typedef $$ShipmentsTableTableProcessedTableManager =
         bool vehicleArrivalsTableRefs,
         bool inspectionRecordsTableRefs,
         bool quarantineRecordsTableRefs,
+        bool inventoryLotsTableRefs,
+        bool stockMovementsTableRefs,
       })
     >;
 typedef $$ShipmentCheckpointsTableTableCreateCompanionBuilder =
@@ -24786,6 +28344,7 @@ typedef $$InspectionRecordsTableTableCreateCompanionBuilder =
       required int rejectedQuantity,
       Value<String> packagingCondition,
       Value<bool> physicalDamageObserved,
+      Value<String> physicalDamageReason,
       Value<bool> specificationCompliant,
       Value<bool> packingStandardCompliant,
       Value<String> packingAbnormalities,
@@ -24816,6 +28375,7 @@ typedef $$InspectionRecordsTableTableUpdateCompanionBuilder =
       Value<int> rejectedQuantity,
       Value<String> packagingCondition,
       Value<bool> physicalDamageObserved,
+      Value<String> physicalDamageReason,
       Value<bool> specificationCompliant,
       Value<bool> packingStandardCompliant,
       Value<String> packingAbnormalities,
@@ -24976,6 +28536,28 @@ final class $$InspectionRecordsTableTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$InventoryLotsTableTable, List<InventoryLotRow>>
+  _inventoryLotsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.inventoryLotsTable,
+        aliasName:
+            'inspection_records_table__id__inventory_lots_table__inspection_id',
+      );
+
+  $$InventoryLotsTableTableProcessedTableManager get inventoryLotsTableRefs {
+    final manager = $$InventoryLotsTableTableTableManager(
+      $_db,
+      $_db.inventoryLotsTable,
+    ).filter((f) => f.inspectionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _inventoryLotsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$InspectionRecordsTableTableFilterComposer
@@ -25039,6 +28621,11 @@ class $$InspectionRecordsTableTableFilterComposer
 
   ColumnFilters<bool> get physicalDamageObserved => $composableBuilder(
     column: $table.physicalDamageObserved,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get physicalDamageReason => $composableBuilder(
+    column: $table.physicalDamageReason,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -25241,6 +28828,31 @@ class $$InspectionRecordsTableTableFilterComposer
         );
     return f(composer);
   }
+
+  Expression<bool> inventoryLotsTableRefs(
+    Expression<bool> Function($$InventoryLotsTableTableFilterComposer f) f,
+  ) {
+    final $$InventoryLotsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.inventoryLotsTable,
+      getReferencedColumn: (t) => t.inspectionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoryLotsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.inventoryLotsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$InspectionRecordsTableTableOrderingComposer
@@ -25304,6 +28916,11 @@ class $$InspectionRecordsTableTableOrderingComposer
 
   ColumnOrderings<bool> get physicalDamageObserved => $composableBuilder(
     column: $table.physicalDamageObserved,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get physicalDamageReason => $composableBuilder(
+    column: $table.physicalDamageReason,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -25518,6 +29135,11 @@ class $$InspectionRecordsTableTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get physicalDamageReason => $composableBuilder(
+    column: $table.physicalDamageReason,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get specificationCompliant => $composableBuilder(
     column: $table.specificationCompliant,
     builder: (column) => column,
@@ -25712,6 +29334,32 @@ class $$InspectionRecordsTableTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> inventoryLotsTableRefs<T extends Object>(
+    Expression<T> Function($$InventoryLotsTableTableAnnotationComposer a) f,
+  ) {
+    final $$InventoryLotsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.inventoryLotsTable,
+          getReferencedColumn: (t) => t.inspectionId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InventoryLotsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.inventoryLotsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$InspectionRecordsTableTableTableManager
@@ -25734,6 +29382,7 @@ class $$InspectionRecordsTableTableTableManager
             bool packingInstructionId,
             bool inspectionEvidenceTableRefs,
             bool quarantineRecordsTableRefs,
+            bool inventoryLotsTableRefs,
           })
         > {
   $$InspectionRecordsTableTableTableManager(
@@ -25775,6 +29424,7 @@ class $$InspectionRecordsTableTableTableManager
                 Value<int> rejectedQuantity = const Value.absent(),
                 Value<String> packagingCondition = const Value.absent(),
                 Value<bool> physicalDamageObserved = const Value.absent(),
+                Value<String> physicalDamageReason = const Value.absent(),
                 Value<bool> specificationCompliant = const Value.absent(),
                 Value<bool> packingStandardCompliant = const Value.absent(),
                 Value<String> packingAbnormalities = const Value.absent(),
@@ -25803,6 +29453,7 @@ class $$InspectionRecordsTableTableTableManager
                 rejectedQuantity: rejectedQuantity,
                 packagingCondition: packagingCondition,
                 physicalDamageObserved: physicalDamageObserved,
+                physicalDamageReason: physicalDamageReason,
                 specificationCompliant: specificationCompliant,
                 packingStandardCompliant: packingStandardCompliant,
                 packingAbnormalities: packingAbnormalities,
@@ -25833,6 +29484,7 @@ class $$InspectionRecordsTableTableTableManager
                 required int rejectedQuantity,
                 Value<String> packagingCondition = const Value.absent(),
                 Value<bool> physicalDamageObserved = const Value.absent(),
+                Value<String> physicalDamageReason = const Value.absent(),
                 Value<bool> specificationCompliant = const Value.absent(),
                 Value<bool> packingStandardCompliant = const Value.absent(),
                 Value<String> packingAbnormalities = const Value.absent(),
@@ -25861,6 +29513,7 @@ class $$InspectionRecordsTableTableTableManager
                 rejectedQuantity: rejectedQuantity,
                 packagingCondition: packagingCondition,
                 physicalDamageObserved: physicalDamageObserved,
+                physicalDamageReason: physicalDamageReason,
                 specificationCompliant: specificationCompliant,
                 packingStandardCompliant: packingStandardCompliant,
                 packingAbnormalities: packingAbnormalities,
@@ -25894,12 +29547,14 @@ class $$InspectionRecordsTableTableTableManager
             packingInstructionId = false,
             inspectionEvidenceTableRefs = false,
             quarantineRecordsTableRefs = false,
+            inventoryLotsTableRefs = false,
           }) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [
                 if (inspectionEvidenceTableRefs) db.inspectionEvidenceTable,
                 if (quarantineRecordsTableRefs) db.quarantineRecordsTable,
+                if (inventoryLotsTableRefs) db.inventoryLotsTable,
               ],
               addJoins: <
                 T extends TableManagerState<
@@ -26023,6 +29678,27 @@ class $$InspectionRecordsTableTableTableManager
                       referencedColumn: 'inspection_id',
                       typedResults: items,
                     ),
+                  if (inventoryLotsTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                      InspectionRecordRow,
+                      $InspectionRecordsTableTable,
+                      InventoryLotRow,
+                      $InventoryLotsTableTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$InspectionRecordsTableTableReferences
+                          ._inventoryLotsTableRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$InspectionRecordsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).inventoryLotsTableRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'inspection_id',
+                      typedResults: items,
+                    ),
                 ];
               },
             );
@@ -26050,6 +29726,7 @@ typedef $$InspectionRecordsTableTableProcessedTableManager =
         bool packingInstructionId,
         bool inspectionEvidenceTableRefs,
         bool quarantineRecordsTableRefs,
+        bool inventoryLotsTableRefs,
       })
     >;
 typedef $$InspectionEvidenceTableTableCreateCompanionBuilder =
@@ -26597,6 +30274,29 @@ final class $$QuarantineRecordsTableTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$StockMovementsTableTable, List<StockMovementRow>>
+  _stockMovementsTableRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.stockMovementsTable,
+    aliasName:
+        'quarantine_records_table__id__stock_movements_table__quarantine_id',
+  );
+
+  $$StockMovementsTableTableProcessedTableManager get stockMovementsTableRefs {
+    final manager = $$StockMovementsTableTableTableManager(
+      $_db,
+      $_db.stockMovementsTable,
+    ).filter((f) => f.quarantineId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _stockMovementsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$QuarantineRecordsTableTableFilterComposer
@@ -26754,6 +30454,31 @@ class $$QuarantineRecordsTableTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> stockMovementsTableRefs(
+    Expression<bool> Function($$StockMovementsTableTableFilterComposer f) f,
+  ) {
+    final $$StockMovementsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stockMovementsTable,
+      getReferencedColumn: (t) => t.quarantineId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StockMovementsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.stockMovementsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -27059,6 +30784,32 @@ class $$QuarantineRecordsTableTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> stockMovementsTableRefs<T extends Object>(
+    Expression<T> Function($$StockMovementsTableTableAnnotationComposer a) f,
+  ) {
+    final $$StockMovementsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.stockMovementsTable,
+          getReferencedColumn: (t) => t.quarantineId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$StockMovementsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.stockMovementsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$QuarantineRecordsTableTableTableManager
@@ -27079,6 +30830,7 @@ class $$QuarantineRecordsTableTableTableManager
             bool shipmentId,
             bool inspectionId,
             bool supplierId,
+            bool stockMovementsTableRefs,
           })
         > {
   $$QuarantineRecordsTableTableTableManager(
@@ -27193,10 +30945,13 @@ class $$QuarantineRecordsTableTableTableManager
             shipmentId = false,
             inspectionId = false,
             supplierId = false,
+            stockMovementsTableRefs = false,
           }) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [],
+              explicitlyWatchedTables: [
+                if (stockMovementsTableRefs) db.stockMovementsTable,
+              ],
               addJoins: <
                 T extends TableManagerState<
                   dynamic,
@@ -27276,7 +31031,29 @@ class $$QuarantineRecordsTableTableTableManager
                 return state;
               },
               getPrefetchedDataCallback: (items) async {
-                return [];
+                return [
+                  if (stockMovementsTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                      QuarantineRecordRow,
+                      $QuarantineRecordsTableTable,
+                      StockMovementRow,
+                      $StockMovementsTableTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$QuarantineRecordsTableTableReferences
+                          ._stockMovementsTableRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$QuarantineRecordsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).stockMovementsTableRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'quarantine_id',
+                      typedResults: items,
+                    ),
+                ];
               },
             );
           },
@@ -27301,6 +31078,1773 @@ typedef $$QuarantineRecordsTableTableProcessedTableManager =
         bool shipmentId,
         bool inspectionId,
         bool supplierId,
+        bool stockMovementsTableRefs,
+      })
+    >;
+typedef $$InventoryLotsTableTableCreateCompanionBuilder =
+    InventoryLotsTableCompanion Function({
+      required String id,
+      required String inspectionId,
+      required String materialId,
+      required String shipmentId,
+      required String shipmentRef,
+      required String facilityId,
+      required String locationId,
+      required String locationCode,
+      required int quantity,
+      required String unit,
+      Value<String> status,
+      required DateTime updatedAt,
+      Value<String?> discrepancyNote,
+      Value<int> version,
+      Value<String> syncStatus,
+      Value<int> rowid,
+    });
+typedef $$InventoryLotsTableTableUpdateCompanionBuilder =
+    InventoryLotsTableCompanion Function({
+      Value<String> id,
+      Value<String> inspectionId,
+      Value<String> materialId,
+      Value<String> shipmentId,
+      Value<String> shipmentRef,
+      Value<String> facilityId,
+      Value<String> locationId,
+      Value<String> locationCode,
+      Value<int> quantity,
+      Value<String> unit,
+      Value<String> status,
+      Value<DateTime> updatedAt,
+      Value<String?> discrepancyNote,
+      Value<int> version,
+      Value<String> syncStatus,
+      Value<int> rowid,
+    });
+
+final class $$InventoryLotsTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $InventoryLotsTableTable,
+          InventoryLotRow
+        > {
+  $$InventoryLotsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $InspectionRecordsTableTable _inspectionIdTable(_$AppDatabase db) =>
+      db.inspectionRecordsTable.createAlias(
+        'inventory_lots_table__inspection_id__inspection_records_table__id',
+      );
+
+  $$InspectionRecordsTableTableProcessedTableManager get inspectionId {
+    final $_column = $_itemColumn<String>('inspection_id')!;
+
+    final manager = $$InspectionRecordsTableTableTableManager(
+      $_db,
+      $_db.inspectionRecordsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_inspectionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $MaterialsTableTable _materialIdTable(_$AppDatabase db) => db
+      .materialsTable
+      .createAlias('inventory_lots_table__material_id__materials_table__id');
+
+  $$MaterialsTableTableProcessedTableManager get materialId {
+    final $_column = $_itemColumn<String>('material_id')!;
+
+    final manager = $$MaterialsTableTableTableManager(
+      $_db,
+      $_db.materialsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_materialIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ShipmentsTableTable _shipmentIdTable(_$AppDatabase db) => db
+      .shipmentsTable
+      .createAlias('inventory_lots_table__shipment_id__shipments_table__id');
+
+  $$ShipmentsTableTableProcessedTableManager get shipmentId {
+    final $_column = $_itemColumn<String>('shipment_id')!;
+
+    final manager = $$ShipmentsTableTableTableManager(
+      $_db,
+      $_db.shipmentsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_shipmentIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $WarehouseLocationsTableTable _locationIdTable(_$AppDatabase db) =>
+      db.warehouseLocationsTable.createAlias(
+        'inventory_lots_table__location_id__warehouse_locations_table__id',
+      );
+
+  $$WarehouseLocationsTableTableProcessedTableManager get locationId {
+    final $_column = $_itemColumn<String>('location_id')!;
+
+    final manager = $$WarehouseLocationsTableTableTableManager(
+      $_db,
+      $_db.warehouseLocationsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_locationIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$StockMovementsTableTable, List<StockMovementRow>>
+  _stockMovementsTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.stockMovementsTable,
+        aliasName: 'inventory_lots_table__id__stock_movements_table__lot_id',
+      );
+
+  $$StockMovementsTableTableProcessedTableManager get stockMovementsTableRefs {
+    final manager = $$StockMovementsTableTableTableManager(
+      $_db,
+      $_db.stockMovementsTable,
+    ).filter((f) => f.lotId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _stockMovementsTableRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$InventoryLotsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $InventoryLotsTableTable> {
+  $$InventoryLotsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shipmentRef => $composableBuilder(
+    column: $table.shipmentRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get facilityId => $composableBuilder(
+    column: $table.facilityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get locationCode => $composableBuilder(
+    column: $table.locationCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get discrepancyNote => $composableBuilder(
+    column: $table.discrepancyNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$InspectionRecordsTableTableFilterComposer get inspectionId {
+    final $$InspectionRecordsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.inspectionId,
+          referencedTable: $db.inspectionRecordsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InspectionRecordsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.inspectionRecordsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$MaterialsTableTableFilterComposer get materialId {
+    final $$MaterialsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.materialId,
+      referencedTable: $db.materialsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaterialsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.materialsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ShipmentsTableTableFilterComposer get shipmentId {
+    final $$ShipmentsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shipmentId,
+      referencedTable: $db.shipmentsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShipmentsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.shipmentsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$WarehouseLocationsTableTableFilterComposer get locationId {
+    final $$WarehouseLocationsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.locationId,
+          referencedTable: $db.warehouseLocationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$WarehouseLocationsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.warehouseLocationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  Expression<bool> stockMovementsTableRefs(
+    Expression<bool> Function($$StockMovementsTableTableFilterComposer f) f,
+  ) {
+    final $$StockMovementsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stockMovementsTable,
+      getReferencedColumn: (t) => t.lotId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StockMovementsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.stockMovementsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$InventoryLotsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $InventoryLotsTableTable> {
+  $$InventoryLotsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shipmentRef => $composableBuilder(
+    column: $table.shipmentRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get facilityId => $composableBuilder(
+    column: $table.facilityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get locationCode => $composableBuilder(
+    column: $table.locationCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get discrepancyNote => $composableBuilder(
+    column: $table.discrepancyNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get version => $composableBuilder(
+    column: $table.version,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$InspectionRecordsTableTableOrderingComposer get inspectionId {
+    final $$InspectionRecordsTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.inspectionId,
+          referencedTable: $db.inspectionRecordsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InspectionRecordsTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.inspectionRecordsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$MaterialsTableTableOrderingComposer get materialId {
+    final $$MaterialsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.materialId,
+      referencedTable: $db.materialsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaterialsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.materialsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ShipmentsTableTableOrderingComposer get shipmentId {
+    final $$ShipmentsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shipmentId,
+      referencedTable: $db.shipmentsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShipmentsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.shipmentsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$WarehouseLocationsTableTableOrderingComposer get locationId {
+    final $$WarehouseLocationsTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.locationId,
+          referencedTable: $db.warehouseLocationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$WarehouseLocationsTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.warehouseLocationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$InventoryLotsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $InventoryLotsTableTable> {
+  $$InventoryLotsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get shipmentRef => $composableBuilder(
+    column: $table.shipmentRef,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get facilityId => $composableBuilder(
+    column: $table.facilityId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get locationCode => $composableBuilder(
+    column: $table.locationCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get discrepancyNote => $composableBuilder(
+    column: $table.discrepancyNote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => column,
+  );
+
+  $$InspectionRecordsTableTableAnnotationComposer get inspectionId {
+    final $$InspectionRecordsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.inspectionId,
+          referencedTable: $db.inspectionRecordsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InspectionRecordsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.inspectionRecordsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$MaterialsTableTableAnnotationComposer get materialId {
+    final $$MaterialsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.materialId,
+      referencedTable: $db.materialsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaterialsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.materialsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ShipmentsTableTableAnnotationComposer get shipmentId {
+    final $$ShipmentsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shipmentId,
+      referencedTable: $db.shipmentsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShipmentsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.shipmentsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$WarehouseLocationsTableTableAnnotationComposer get locationId {
+    final $$WarehouseLocationsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.locationId,
+          referencedTable: $db.warehouseLocationsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$WarehouseLocationsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.warehouseLocationsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  Expression<T> stockMovementsTableRefs<T extends Object>(
+    Expression<T> Function($$StockMovementsTableTableAnnotationComposer a) f,
+  ) {
+    final $$StockMovementsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.stockMovementsTable,
+          getReferencedColumn: (t) => t.lotId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$StockMovementsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.stockMovementsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$InventoryLotsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $InventoryLotsTableTable,
+          InventoryLotRow,
+          $$InventoryLotsTableTableFilterComposer,
+          $$InventoryLotsTableTableOrderingComposer,
+          $$InventoryLotsTableTableAnnotationComposer,
+          $$InventoryLotsTableTableCreateCompanionBuilder,
+          $$InventoryLotsTableTableUpdateCompanionBuilder,
+          (InventoryLotRow, $$InventoryLotsTableTableReferences),
+          InventoryLotRow,
+          PrefetchHooks Function({
+            bool inspectionId,
+            bool materialId,
+            bool shipmentId,
+            bool locationId,
+            bool stockMovementsTableRefs,
+          })
+        > {
+  $$InventoryLotsTableTableTableManager(
+    _$AppDatabase db,
+    $InventoryLotsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$InventoryLotsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer:
+              () => $$InventoryLotsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$InventoryLotsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> inspectionId = const Value.absent(),
+                Value<String> materialId = const Value.absent(),
+                Value<String> shipmentId = const Value.absent(),
+                Value<String> shipmentRef = const Value.absent(),
+                Value<String> facilityId = const Value.absent(),
+                Value<String> locationId = const Value.absent(),
+                Value<String> locationCode = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String?> discrepancyNote = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<String> syncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InventoryLotsTableCompanion(
+                id: id,
+                inspectionId: inspectionId,
+                materialId: materialId,
+                shipmentId: shipmentId,
+                shipmentRef: shipmentRef,
+                facilityId: facilityId,
+                locationId: locationId,
+                locationCode: locationCode,
+                quantity: quantity,
+                unit: unit,
+                status: status,
+                updatedAt: updatedAt,
+                discrepancyNote: discrepancyNote,
+                version: version,
+                syncStatus: syncStatus,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String inspectionId,
+                required String materialId,
+                required String shipmentId,
+                required String shipmentRef,
+                required String facilityId,
+                required String locationId,
+                required String locationCode,
+                required int quantity,
+                required String unit,
+                Value<String> status = const Value.absent(),
+                required DateTime updatedAt,
+                Value<String?> discrepancyNote = const Value.absent(),
+                Value<int> version = const Value.absent(),
+                Value<String> syncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InventoryLotsTableCompanion.insert(
+                id: id,
+                inspectionId: inspectionId,
+                materialId: materialId,
+                shipmentId: shipmentId,
+                shipmentRef: shipmentRef,
+                facilityId: facilityId,
+                locationId: locationId,
+                locationCode: locationCode,
+                quantity: quantity,
+                unit: unit,
+                status: status,
+                updatedAt: updatedAt,
+                discrepancyNote: discrepancyNote,
+                version: version,
+                syncStatus: syncStatus,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<
+                            $InventoryLotsTableTable,
+                            InventoryLotRow
+                          >(table),
+                          $$InventoryLotsTableTableReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: ({
+            inspectionId = false,
+            materialId = false,
+            shipmentId = false,
+            locationId = false,
+            stockMovementsTableRefs = false,
+          }) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (stockMovementsTableRefs) db.stockMovementsTable,
+              ],
+              addJoins: <
+                T extends TableManagerState<
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic
+                >
+              >(state) {
+                if (inspectionId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.inspectionId,
+                            referencedTable: $$InventoryLotsTableTableReferences
+                                ._inspectionIdTable(db),
+                            referencedColumn:
+                                $$InventoryLotsTableTableReferences
+                                    ._inspectionIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+                if (materialId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.materialId,
+                            referencedTable: $$InventoryLotsTableTableReferences
+                                ._materialIdTable(db),
+                            referencedColumn:
+                                $$InventoryLotsTableTableReferences
+                                    ._materialIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+                if (shipmentId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.shipmentId,
+                            referencedTable: $$InventoryLotsTableTableReferences
+                                ._shipmentIdTable(db),
+                            referencedColumn:
+                                $$InventoryLotsTableTableReferences
+                                    ._shipmentIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+                if (locationId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.locationId,
+                            referencedTable: $$InventoryLotsTableTableReferences
+                                ._locationIdTable(db),
+                            referencedColumn:
+                                $$InventoryLotsTableTableReferences
+                                    ._locationIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (stockMovementsTableRefs)
+                    await $_getPrefetchedDataByColumns<
+                      InventoryLotRow,
+                      $InventoryLotsTableTable,
+                      StockMovementRow,
+                      $StockMovementsTableTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$InventoryLotsTableTableReferences
+                          ._stockMovementsTableRefsTable(db),
+                      managerFromTypedResult:
+                          (p0) =>
+                              $$InventoryLotsTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).stockMovementsTableRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'lot_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$InventoryLotsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $InventoryLotsTableTable,
+      InventoryLotRow,
+      $$InventoryLotsTableTableFilterComposer,
+      $$InventoryLotsTableTableOrderingComposer,
+      $$InventoryLotsTableTableAnnotationComposer,
+      $$InventoryLotsTableTableCreateCompanionBuilder,
+      $$InventoryLotsTableTableUpdateCompanionBuilder,
+      (InventoryLotRow, $$InventoryLotsTableTableReferences),
+      InventoryLotRow,
+      PrefetchHooks Function({
+        bool inspectionId,
+        bool materialId,
+        bool shipmentId,
+        bool locationId,
+        bool stockMovementsTableRefs,
+      })
+    >;
+typedef $$StockMovementsTableTableCreateCompanionBuilder =
+    StockMovementsTableCompanion Function({
+      required String eventId,
+      required String materialId,
+      required String shipmentId,
+      required String shipmentRef,
+      required String facilityId,
+      required String fromLocationCode,
+      required String toLocationCode,
+      required int quantityDelta,
+      required String unit,
+      required String movementType,
+      required String performedBy,
+      required DateTime occurredAt,
+      required String note,
+      Value<String?> lotId,
+      Value<String?> quarantineId,
+      Value<int> rowid,
+    });
+typedef $$StockMovementsTableTableUpdateCompanionBuilder =
+    StockMovementsTableCompanion Function({
+      Value<String> eventId,
+      Value<String> materialId,
+      Value<String> shipmentId,
+      Value<String> shipmentRef,
+      Value<String> facilityId,
+      Value<String> fromLocationCode,
+      Value<String> toLocationCode,
+      Value<int> quantityDelta,
+      Value<String> unit,
+      Value<String> movementType,
+      Value<String> performedBy,
+      Value<DateTime> occurredAt,
+      Value<String> note,
+      Value<String?> lotId,
+      Value<String?> quarantineId,
+      Value<int> rowid,
+    });
+
+final class $$StockMovementsTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $StockMovementsTableTable,
+          StockMovementRow
+        > {
+  $$StockMovementsTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $MaterialsTableTable _materialIdTable(_$AppDatabase db) => db
+      .materialsTable
+      .createAlias('stock_movements_table__material_id__materials_table__id');
+
+  $$MaterialsTableTableProcessedTableManager get materialId {
+    final $_column = $_itemColumn<String>('material_id')!;
+
+    final manager = $$MaterialsTableTableTableManager(
+      $_db,
+      $_db.materialsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_materialIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ShipmentsTableTable _shipmentIdTable(_$AppDatabase db) => db
+      .shipmentsTable
+      .createAlias('stock_movements_table__shipment_id__shipments_table__id');
+
+  $$ShipmentsTableTableProcessedTableManager get shipmentId {
+    final $_column = $_itemColumn<String>('shipment_id')!;
+
+    final manager = $$ShipmentsTableTableTableManager(
+      $_db,
+      $_db.shipmentsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_shipmentIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $InventoryLotsTableTable _lotIdTable(_$AppDatabase db) => db
+      .inventoryLotsTable
+      .createAlias('stock_movements_table__lot_id__inventory_lots_table__id');
+
+  $$InventoryLotsTableTableProcessedTableManager? get lotId {
+    final $_column = $_itemColumn<String>('lot_id');
+    if ($_column == null) return null;
+    final manager = $$InventoryLotsTableTableTableManager(
+      $_db,
+      $_db.inventoryLotsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_lotIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $QuarantineRecordsTableTable _quarantineIdTable(_$AppDatabase db) =>
+      db.quarantineRecordsTable.createAlias(
+        'stock_movements_table__quarantine_id__quarantine_records_table__id',
+      );
+
+  $$QuarantineRecordsTableTableProcessedTableManager? get quarantineId {
+    final $_column = $_itemColumn<String>('quarantine_id');
+    if ($_column == null) return null;
+    final manager = $$QuarantineRecordsTableTableTableManager(
+      $_db,
+      $_db.quarantineRecordsTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_quarantineIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$StockMovementsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $StockMovementsTableTable> {
+  $$StockMovementsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get eventId => $composableBuilder(
+    column: $table.eventId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shipmentRef => $composableBuilder(
+    column: $table.shipmentRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get facilityId => $composableBuilder(
+    column: $table.facilityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fromLocationCode => $composableBuilder(
+    column: $table.fromLocationCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get toLocationCode => $composableBuilder(
+    column: $table.toLocationCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantityDelta => $composableBuilder(
+    column: $table.quantityDelta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get movementType => $composableBuilder(
+    column: $table.movementType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get performedBy => $composableBuilder(
+    column: $table.performedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MaterialsTableTableFilterComposer get materialId {
+    final $$MaterialsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.materialId,
+      referencedTable: $db.materialsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaterialsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.materialsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ShipmentsTableTableFilterComposer get shipmentId {
+    final $$ShipmentsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shipmentId,
+      referencedTable: $db.shipmentsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShipmentsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.shipmentsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$InventoryLotsTableTableFilterComposer get lotId {
+    final $$InventoryLotsTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.inventoryLotsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoryLotsTableTableFilterComposer(
+            $db: $db,
+            $table: $db.inventoryLotsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$QuarantineRecordsTableTableFilterComposer get quarantineId {
+    final $$QuarantineRecordsTableTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.quarantineId,
+          referencedTable: $db.quarantineRecordsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$QuarantineRecordsTableTableFilterComposer(
+                $db: $db,
+                $table: $db.quarantineRecordsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$StockMovementsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $StockMovementsTableTable> {
+  $$StockMovementsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get eventId => $composableBuilder(
+    column: $table.eventId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shipmentRef => $composableBuilder(
+    column: $table.shipmentRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get facilityId => $composableBuilder(
+    column: $table.facilityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fromLocationCode => $composableBuilder(
+    column: $table.fromLocationCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toLocationCode => $composableBuilder(
+    column: $table.toLocationCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantityDelta => $composableBuilder(
+    column: $table.quantityDelta,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get movementType => $composableBuilder(
+    column: $table.movementType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get performedBy => $composableBuilder(
+    column: $table.performedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MaterialsTableTableOrderingComposer get materialId {
+    final $$MaterialsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.materialId,
+      referencedTable: $db.materialsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaterialsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.materialsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ShipmentsTableTableOrderingComposer get shipmentId {
+    final $$ShipmentsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shipmentId,
+      referencedTable: $db.shipmentsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShipmentsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.shipmentsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$InventoryLotsTableTableOrderingComposer get lotId {
+    final $$InventoryLotsTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.lotId,
+      referencedTable: $db.inventoryLotsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InventoryLotsTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.inventoryLotsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$QuarantineRecordsTableTableOrderingComposer get quarantineId {
+    final $$QuarantineRecordsTableTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.quarantineId,
+          referencedTable: $db.quarantineRecordsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$QuarantineRecordsTableTableOrderingComposer(
+                $db: $db,
+                $table: $db.quarantineRecordsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$StockMovementsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StockMovementsTableTable> {
+  $$StockMovementsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get eventId =>
+      $composableBuilder(column: $table.eventId, builder: (column) => column);
+
+  GeneratedColumn<String> get shipmentRef => $composableBuilder(
+    column: $table.shipmentRef,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get facilityId => $composableBuilder(
+    column: $table.facilityId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get fromLocationCode => $composableBuilder(
+    column: $table.fromLocationCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get toLocationCode => $composableBuilder(
+    column: $table.toLocationCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get quantityDelta => $composableBuilder(
+    column: $table.quantityDelta,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<String> get movementType => $composableBuilder(
+    column: $table.movementType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get performedBy => $composableBuilder(
+    column: $table.performedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$MaterialsTableTableAnnotationComposer get materialId {
+    final $$MaterialsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.materialId,
+      referencedTable: $db.materialsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MaterialsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.materialsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ShipmentsTableTableAnnotationComposer get shipmentId {
+    final $$ShipmentsTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shipmentId,
+      referencedTable: $db.shipmentsTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShipmentsTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.shipmentsTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$InventoryLotsTableTableAnnotationComposer get lotId {
+    final $$InventoryLotsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.lotId,
+          referencedTable: $db.inventoryLotsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InventoryLotsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.inventoryLotsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$QuarantineRecordsTableTableAnnotationComposer get quarantineId {
+    final $$QuarantineRecordsTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.quarantineId,
+          referencedTable: $db.quarantineRecordsTable,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$QuarantineRecordsTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.quarantineRecordsTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$StockMovementsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StockMovementsTableTable,
+          StockMovementRow,
+          $$StockMovementsTableTableFilterComposer,
+          $$StockMovementsTableTableOrderingComposer,
+          $$StockMovementsTableTableAnnotationComposer,
+          $$StockMovementsTableTableCreateCompanionBuilder,
+          $$StockMovementsTableTableUpdateCompanionBuilder,
+          (StockMovementRow, $$StockMovementsTableTableReferences),
+          StockMovementRow,
+          PrefetchHooks Function({
+            bool materialId,
+            bool shipmentId,
+            bool lotId,
+            bool quarantineId,
+          })
+        > {
+  $$StockMovementsTableTableTableManager(
+    _$AppDatabase db,
+    $StockMovementsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$StockMovementsTableTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer:
+              () => $$StockMovementsTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$StockMovementsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> eventId = const Value.absent(),
+                Value<String> materialId = const Value.absent(),
+                Value<String> shipmentId = const Value.absent(),
+                Value<String> shipmentRef = const Value.absent(),
+                Value<String> facilityId = const Value.absent(),
+                Value<String> fromLocationCode = const Value.absent(),
+                Value<String> toLocationCode = const Value.absent(),
+                Value<int> quantityDelta = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<String> movementType = const Value.absent(),
+                Value<String> performedBy = const Value.absent(),
+                Value<DateTime> occurredAt = const Value.absent(),
+                Value<String> note = const Value.absent(),
+                Value<String?> lotId = const Value.absent(),
+                Value<String?> quarantineId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StockMovementsTableCompanion(
+                eventId: eventId,
+                materialId: materialId,
+                shipmentId: shipmentId,
+                shipmentRef: shipmentRef,
+                facilityId: facilityId,
+                fromLocationCode: fromLocationCode,
+                toLocationCode: toLocationCode,
+                quantityDelta: quantityDelta,
+                unit: unit,
+                movementType: movementType,
+                performedBy: performedBy,
+                occurredAt: occurredAt,
+                note: note,
+                lotId: lotId,
+                quarantineId: quarantineId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String eventId,
+                required String materialId,
+                required String shipmentId,
+                required String shipmentRef,
+                required String facilityId,
+                required String fromLocationCode,
+                required String toLocationCode,
+                required int quantityDelta,
+                required String unit,
+                required String movementType,
+                required String performedBy,
+                required DateTime occurredAt,
+                required String note,
+                Value<String?> lotId = const Value.absent(),
+                Value<String?> quarantineId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StockMovementsTableCompanion.insert(
+                eventId: eventId,
+                materialId: materialId,
+                shipmentId: shipmentId,
+                shipmentRef: shipmentRef,
+                facilityId: facilityId,
+                fromLocationCode: fromLocationCode,
+                toLocationCode: toLocationCode,
+                quantityDelta: quantityDelta,
+                unit: unit,
+                movementType: movementType,
+                performedBy: performedBy,
+                occurredAt: occurredAt,
+                note: note,
+                lotId: lotId,
+                quarantineId: quarantineId,
+                rowid: rowid,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable<
+                            $StockMovementsTableTable,
+                            StockMovementRow
+                          >(table),
+                          $$StockMovementsTableTableReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: ({
+            materialId = false,
+            shipmentId = false,
+            lotId = false,
+            quarantineId = false,
+          }) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                T extends TableManagerState<
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic,
+                  dynamic
+                >
+              >(state) {
+                if (materialId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.materialId,
+                            referencedTable:
+                                $$StockMovementsTableTableReferences
+                                    ._materialIdTable(db),
+                            referencedColumn:
+                                $$StockMovementsTableTableReferences
+                                    ._materialIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+                if (shipmentId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.shipmentId,
+                            referencedTable:
+                                $$StockMovementsTableTableReferences
+                                    ._shipmentIdTable(db),
+                            referencedColumn:
+                                $$StockMovementsTableTableReferences
+                                    ._shipmentIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+                if (lotId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.lotId,
+                            referencedTable:
+                                $$StockMovementsTableTableReferences
+                                    ._lotIdTable(db),
+                            referencedColumn:
+                                $$StockMovementsTableTableReferences
+                                    ._lotIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+                if (quarantineId) {
+                  state =
+                      state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.quarantineId,
+                            referencedTable:
+                                $$StockMovementsTableTableReferences
+                                    ._quarantineIdTable(db),
+                            referencedColumn:
+                                $$StockMovementsTableTableReferences
+                                    ._quarantineIdTable(db)
+                                    .id,
+                          )
+                          as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$StockMovementsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StockMovementsTableTable,
+      StockMovementRow,
+      $$StockMovementsTableTableFilterComposer,
+      $$StockMovementsTableTableOrderingComposer,
+      $$StockMovementsTableTableAnnotationComposer,
+      $$StockMovementsTableTableCreateCompanionBuilder,
+      $$StockMovementsTableTableUpdateCompanionBuilder,
+      (StockMovementRow, $$StockMovementsTableTableReferences),
+      StockMovementRow,
+      PrefetchHooks Function({
+        bool materialId,
+        bool shipmentId,
+        bool lotId,
+        bool quarantineId,
       })
     >;
 
@@ -27320,6 +32864,8 @@ class $AppDatabaseManager {
       $$MaterialsTableTableTableManager(_db, _db.materialsTable);
   $$SyncOutboxTableTableTableManager get syncOutboxTable =>
       $$SyncOutboxTableTableTableManager(_db, _db.syncOutboxTable);
+  $$OutboxDeliveriesTableTableTableManager get outboxDeliveriesTable =>
+      $$OutboxDeliveriesTableTableTableManager(_db, _db.outboxDeliveriesTable);
   $$AuditEventsTableTableTableManager get auditEventsTable =>
       $$AuditEventsTableTableTableManager(_db, _db.auditEventsTable);
   $$PackingInstructionsTableTableTableManager get packingInstructionsTable =>
@@ -27361,4 +32907,8 @@ class $AppDatabaseManager {
         _db,
         _db.quarantineRecordsTable,
       );
+  $$InventoryLotsTableTableTableManager get inventoryLotsTable =>
+      $$InventoryLotsTableTableTableManager(_db, _db.inventoryLotsTable);
+  $$StockMovementsTableTableTableManager get stockMovementsTable =>
+      $$StockMovementsTableTableTableManager(_db, _db.stockMovementsTable);
 }

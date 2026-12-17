@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -168,13 +168,13 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Card(
+        const Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Wrap(
+                Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
@@ -186,8 +186,8 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                     StatusBadge(label: 'Offline Drift', tone: StatusTone.success, compact: true),
                   ],
                 ),
-                const SizedBox(height: 10),
-                const Text(
+                SizedBox(height: 10),
+                Text(
                   'Barcode & QR Material Lookup',
                   style: TextStyle(
                     color: AppColors.textPrimary,
@@ -195,8 +195,8 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
+                SizedBox(height: 4),
+                Text(
                   'Scan industrial 1D/2D labels or enter an identifier manually. Matched shipments or materials open immediately.',
                   style: TextStyle(
                     color: AppColors.textSecondary,

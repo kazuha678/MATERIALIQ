@@ -55,14 +55,17 @@ class PackingStandardsDao extends DatabaseAccessor<AppDatabase>
     bool activeOnly = false,
   }) {
     if (scopedSupplierId != null) {
-      final query = select(packingInstructionsTable).join([
-        innerJoin(
-          materialsTable,
-          materialsTable.id.equalsExp(packingInstructionsTable.materialId),
-        ),
-      ])
-        ..where(materialsTable.supplierId.equals(scopedSupplierId))
-        ..orderBy([OrderingTerm.asc(packingInstructionsTable.code)]);
+      final query =
+          select(packingInstructionsTable).join([
+              innerJoin(
+                materialsTable,
+                materialsTable.id.equalsExp(
+                  packingInstructionsTable.materialId,
+                ),
+              ),
+            ])
+            ..where(materialsTable.supplierId.equals(scopedSupplierId))
+            ..orderBy([OrderingTerm.asc(packingInstructionsTable.code)]);
 
       if (materialId != null) {
         query.where(packingInstructionsTable.materialId.equals(materialId));
@@ -71,9 +74,10 @@ class PackingStandardsDao extends DatabaseAccessor<AppDatabase>
         query.where(packingInstructionsTable.isActive.equals(true));
       }
 
-      return query
-          .watch()
-          .map((rows) => rows.map((r) => r.readTable(packingInstructionsTable)).toList());
+      return query.watch().map(
+        (rows) =>
+            rows.map((r) => r.readTable(packingInstructionsTable)).toList(),
+      );
     }
 
     final query = select(packingInstructionsTable)
@@ -92,21 +96,24 @@ class PackingStandardsDao extends DatabaseAccessor<AppDatabase>
     String? scopedSupplierId,
   }) async {
     if (scopedSupplierId != null) {
-      final query = select(packingInstructionsTable).join([
-        innerJoin(
-          materialsTable,
-          materialsTable.id.equalsExp(packingInstructionsTable.materialId),
-        ),
-      ])
-        ..where(packingInstructionsTable.id.equals(id))
-        ..where(materialsTable.supplierId.equals(scopedSupplierId));
+      final query =
+          select(packingInstructionsTable).join([
+              innerJoin(
+                materialsTable,
+                materialsTable.id.equalsExp(
+                  packingInstructionsTable.materialId,
+                ),
+              ),
+            ])
+            ..where(packingInstructionsTable.id.equals(id))
+            ..where(materialsTable.supplierId.equals(scopedSupplierId));
 
       final row = await query.getSingleOrNull();
       return row?.readTable(packingInstructionsTable);
     }
 
-    return (select(packingInstructionsTable)..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    return (select(packingInstructionsTable)
+      ..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 
   Future<void> upsertPackingInstruction(
@@ -138,8 +145,7 @@ class PackingStandardsDao extends DatabaseAccessor<AppDatabase>
     String eventId,
   ) {
     return (select(packingAcknowledgementsTable)
-          ..where((t) => t.eventId.equals(eventId)))
-        .getSingleOrNull();
+      ..where((t) => t.eventId.equals(eventId))).getSingleOrNull();
   }
 
   Future<PackingAcknowledgementRow?> getAcknowledgementForPoRevision({
@@ -147,14 +153,12 @@ class PackingStandardsDao extends DatabaseAccessor<AppDatabase>
     required String instructionId,
     required String revision,
   }) {
-    return (select(packingAcknowledgementsTable)
-          ..where(
-            (t) =>
-                t.poId.equals(poId) &
-                t.instructionId.equals(instructionId) &
-                t.revisionAcknowledged.equals(revision),
-          ))
-        .getSingleOrNull();
+    return (select(packingAcknowledgementsTable)..where(
+      (t) =>
+          t.poId.equals(poId) &
+          t.instructionId.equals(instructionId) &
+          t.revisionAcknowledged.equals(revision),
+    )).getSingleOrNull();
   }
 
   Future<void> insertAcknowledgement(
@@ -191,16 +195,19 @@ class PurchaseOrderDao extends DatabaseAccessor<AppDatabase>
 
   Stream<List<PurchaseOrderRow>> watchPurchaseOrders({
     String? scopedSupplierId,
+    String? facilityId,
     String? status,
     bool urgentOnly = false,
   }) {
-    final query = select(purchaseOrdersTable)
-      ..orderBy([
-        (t) => OrderingTerm.desc(t.isUrgent),
-        (t) => OrderingTerm.asc(t.requiredByDate),
-      ]);
+    final query = select(purchaseOrdersTable)..orderBy([
+      (t) => OrderingTerm.desc(t.isUrgent),
+      (t) => OrderingTerm.asc(t.requiredByDate),
+    ]);
     if (scopedSupplierId != null) {
       query.where((t) => t.supplierId.equals(scopedSupplierId));
+    }
+    if (facilityId != null) {
+      query.where((t) => t.facilityId.equals(facilityId));
     }
     if (status != null) {
       query.where((t) => t.status.equals(status));
@@ -214,18 +221,21 @@ class PurchaseOrderDao extends DatabaseAccessor<AppDatabase>
   Future<PurchaseOrderRow?> getPurchaseOrderById(
     String id, {
     String? scopedSupplierId,
+    String? facilityId,
   }) {
     final query = select(purchaseOrdersTable)..where((t) => t.id.equals(id));
     if (scopedSupplierId != null) {
       query.where((t) => t.supplierId.equals(scopedSupplierId));
+    }
+    if (facilityId != null) {
+      query.where((t) => t.facilityId.equals(facilityId));
     }
     return query.getSingleOrNull();
   }
 
   Future<PurchaseOrderRow?> getPurchaseOrderByNumber(String poNumber) {
     return (select(purchaseOrdersTable)
-          ..where((t) => t.poNumber.equals(poNumber)))
-        .getSingleOrNull();
+      ..where((t) => t.poNumber.equals(poNumber))).getSingleOrNull();
   }
 
   Future<void> insertPurchaseOrder(PurchaseOrdersTableCompanion entry) {
@@ -234,12 +244,14 @@ class PurchaseOrderDao extends DatabaseAccessor<AppDatabase>
 
   Future<int> updatePurchaseOrderStatus({
     required String id,
+    required String facilityId,
     required String status,
     required int nextVersion,
     required DateTime updatedAt,
     required String syncStatus,
   }) {
-    return (update(purchaseOrdersTable)..where((t) => t.id.equals(id))).write(
+    return (update(purchaseOrdersTable)
+      ..where((t) => t.id.equals(id) & t.facilityId.equals(facilityId))).write(
       PurchaseOrdersTableCompanion(
         status: Value(status),
         version: Value(nextVersion),
@@ -250,14 +262,14 @@ class PurchaseOrderDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<bool> supplierExists(String supplierId) async {
-    final row = await (select(suppliersTable)
-          ..where((t) => t.id.equals(supplierId)))
-        .getSingleOrNull();
+    final row =
+        await (select(suppliersTable)
+          ..where((t) => t.id.equals(supplierId))).getSingleOrNull();
     return row != null;
   }
 
   Future<MaterialRow?> getMaterialById(String materialId) {
-    return (select(materialsTable)..where((t) => t.id.equals(materialId)))
-        .getSingleOrNull();
+    return (select(materialsTable)
+      ..where((t) => t.id.equals(materialId))).getSingleOrNull();
   }
 }
