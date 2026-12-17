@@ -81,11 +81,7 @@ class MasterDataDao extends DatabaseAccessor<AppDatabase>
 }
 
 @DriftAccessor(
-  tables: [
-    SyncOutboxTable,
-    OutboxDeliveriesTable,
-    InspectionRecordsTable,
-  ],
+  tables: [SyncOutboxTable, OutboxDeliveriesTable, InspectionRecordsTable],
 )
 class SyncOutboxDao extends DatabaseAccessor<AppDatabase>
     with _$SyncOutboxDaoMixin {
@@ -164,29 +160,30 @@ class SyncOutboxDao extends DatabaseAccessor<AppDatabase>
           ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]);
     return query.watch();
   }
-    Stream<List<TypedResult>> watchEmailDeliveries({
+
+  Stream<List<TypedResult>> watchEmailDeliveries({
     required String scopedFacilityId,
   }) {
-    final query = select(outboxDeliveriesTable).join([
-      innerJoin(
-        syncOutboxTable,
-        syncOutboxTable.eventId.equalsExp(outboxDeliveriesTable.eventId),
-      ),
-      innerJoin(
-        inspectionRecordsTable,
-        inspectionRecordsTable.id.equalsExp(syncOutboxTable.aggregateId),
-      ),
-    ])
-      ..where(
-        outboxDeliveriesTable.destination.equals('email') &
-            inspectionRecordsTable.facilityId.equals(scopedFacilityId),
-      )
-      ..orderBy([
-        OrderingTerm.desc(outboxDeliveriesTable.createdAt),
-      ]);
+    final query =
+        select(outboxDeliveriesTable).join([
+            innerJoin(
+              syncOutboxTable,
+              syncOutboxTable.eventId.equalsExp(outboxDeliveriesTable.eventId),
+            ),
+            innerJoin(
+              inspectionRecordsTable,
+              inspectionRecordsTable.id.equalsExp(syncOutboxTable.aggregateId),
+            ),
+          ])
+          ..where(
+            outboxDeliveriesTable.destination.equals('email') &
+                inspectionRecordsTable.facilityId.equals(scopedFacilityId),
+          )
+          ..orderBy([OrderingTerm.desc(outboxDeliveriesTable.createdAt)]);
 
     return query.watch();
   }
+
   Future<List<SyncOutboxRow>> getQueuedOperations() {
     final query =
         select(syncOutboxTable)
@@ -194,10 +191,10 @@ class SyncOutboxDao extends DatabaseAccessor<AppDatabase>
           ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]);
     return query.get();
   }
+
   Future<SyncOutboxRow?> getOperationByEventId(String eventId) {
     return (select(syncOutboxTable)
-          ..where((t) => t.eventId.equals(eventId)))
-        .getSingleOrNull();
+      ..where((t) => t.eventId.equals(eventId))).getSingleOrNull();
   }
 
   Future<bool> claimDelivery({
@@ -210,10 +207,14 @@ class SyncOutboxDao extends DatabaseAccessor<AppDatabase>
       (t) =>
           t.eventId.equals(eventId) &
           t.destination.equals(destination) &
-          t.status.isIn(['queued', 'failed']) &
-          (t.nextAttemptAt.isNull() |
-              t.nextAttemptAt.isSmallerOrEqualValue(now)) &
-          (t.lockedUntil.isNull() | t.lockedUntil.isSmallerOrEqualValue(now)),
+          ((t.status.isIn(['queued', 'failed']) &
+                  (t.nextAttemptAt.isNull() |
+                      t.nextAttemptAt.isSmallerOrEqualValue(now)) &
+                  (t.lockedUntil.isNull() |
+                      t.lockedUntil.isSmallerOrEqualValue(now))) |
+              (t.status.equals('processing') &
+                  (t.lockedUntil.isNull() |
+                      t.lockedUntil.isSmallerOrEqualValue(now)))),
     )).write(
       OutboxDeliveriesTableCompanion(
         status: const Value('processing'),
@@ -247,24 +248,25 @@ class SyncOutboxDao extends DatabaseAccessor<AppDatabase>
     await refreshParentStatus(eventId);
   }
 
-Future<void> markDeliverySkipped({
-  required String eventId,
-  required String destination,
-  required DateTime now,
-}) async {
-  await (update(outboxDeliveriesTable)..where(
-    (t) => t.eventId.equals(eventId) & t.destination.equals(destination),
-  )).write(
-    OutboxDeliveriesTableCompanion(
-      status: const Value('skipped'),
-      lockedUntil: const Value(null),
-      nextAttemptAt: const Value(null),
-      updatedAt: Value(now),
-    ),
-  );
+  Future<void> markDeliverySkipped({
+    required String eventId,
+    required String destination,
+    required DateTime now,
+  }) async {
+    await (update(outboxDeliveriesTable)..where(
+      (t) => t.eventId.equals(eventId) & t.destination.equals(destination),
+    )).write(
+      OutboxDeliveriesTableCompanion(
+        status: const Value('skipped'),
+        lockedUntil: const Value(null),
+        nextAttemptAt: const Value(null),
+        updatedAt: Value(now),
+      ),
+    );
 
-  await refreshParentStatus(eventId);
-}
+    await refreshParentStatus(eventId);
+  }
+
   Future<void> markDeliverySucceeded({
     required String eventId,
     required String destination,
@@ -339,11 +341,14 @@ Future<void> markDeliverySkipped({
         select(outboxDeliveriesTable)
           ..where(
             (t) =>
-                t.status.isIn(['queued', 'failed']) &
-                (t.nextAttemptAt.isNull() |
-                    t.nextAttemptAt.isSmallerOrEqualValue(now)) &
-                (t.lockedUntil.isNull() |
-                    t.lockedUntil.isSmallerOrEqualValue(now)),
+                ((t.status.isIn(['queued', 'failed']) &
+                        (t.nextAttemptAt.isNull() |
+                            t.nextAttemptAt.isSmallerOrEqualValue(now)) &
+                        (t.lockedUntil.isNull() |
+                            t.lockedUntil.isSmallerOrEqualValue(now))) |
+                    (t.status.equals('processing') &
+                        (t.lockedUntil.isNull() |
+                            t.lockedUntil.isSmallerOrEqualValue(now)))),
           )
           ..orderBy([(t) => OrderingTerm.asc(t.createdAt)])
           ..limit(limit);

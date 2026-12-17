@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:materialiq/database/app_database.dart';
@@ -95,9 +96,7 @@ void main() {
     test('marks successful remote delivery as delivered', () async {
       await enqueueRemoteEvent();
 
-      final remote = FakeRemoteGateway(
-        RemoteSyncOutcome.syncedToRemote,
-      );
+      final remote = FakeRemoteGateway(RemoteSyncOutcome.syncedToRemote);
 
       final dispatcher = OutboxDispatcher(
         database: db,
@@ -120,38 +119,36 @@ void main() {
       expect(operation!.status, 'synced');
     });
 
-    test('keeps offline mock delivery queued without increasing attempts',
-        () async {
-      await enqueueRemoteEvent();
+    test(
+      'keeps offline mock delivery queued without increasing attempts',
+      () async {
+        await enqueueRemoteEvent();
 
-      final remote = FakeRemoteGateway(
-        RemoteSyncOutcome.acceptedOfflineMock,
-      );
+        final remote = FakeRemoteGateway(RemoteSyncOutcome.acceptedOfflineMock);
 
-      final dispatcher = OutboxDispatcher(
-        database: db,
-        remoteGateway: remote,
-        tatGateway: FakeTatGateway(),
-        notificationGateway: FakeNotificationGateway(),
-        clock: () => fixedNow,
-      );
+        final dispatcher = OutboxDispatcher(
+          database: db,
+          remoteGateway: remote,
+          tatGateway: FakeTatGateway(),
+          notificationGateway: FakeNotificationGateway(),
+          clock: () => fixedNow,
+        );
 
-      await dispatcher.dispatchDue();
+        await dispatcher.dispatchDue();
 
-      final delivery = await getDelivery();
+        final delivery = await getDelivery();
 
-      expect(delivery.status, 'queued');
-      expect(delivery.attemptCount, 0);
-      expect(delivery.lockedUntil, isNull);
-      expect(remote.calls, 1);
-    });
+        expect(delivery.status, 'queued');
+        expect(delivery.attemptCount, 0);
+        expect(delivery.lockedUntil, isNull);
+        expect(remote.calls, 1);
+      },
+    );
 
     test('records transient failure and schedules retry', () async {
       await enqueueRemoteEvent();
 
-      final remote = FakeRemoteGateway(
-        RemoteSyncOutcome.transientFailure,
-      );
+      final remote = FakeRemoteGateway(RemoteSyncOutcome.transientFailure);
 
       final dispatcher = OutboxDispatcher(
         database: db,
@@ -167,21 +164,19 @@ void main() {
 
       expect(delivery.status, 'failed');
       expect(delivery.attemptCount, 1);
-     expect(
-  delivery.nextAttemptAt!.isAtSameMomentAs(
-    fixedNow.add(const Duration(minutes: 1)),
-  ),
-  isTrue,
-);
+      expect(
+        delivery.nextAttemptAt!.isAtSameMomentAs(
+          fixedNow.add(const Duration(minutes: 1)),
+        ),
+        isTrue,
+      );
       expect(delivery.lockedUntil, isNull);
     });
 
     test('records remote conflict without retrying', () async {
       await enqueueRemoteEvent();
 
-      final remote = FakeRemoteGateway(
-        RemoteSyncOutcome.conflictDetected,
-      );
+      final remote = FakeRemoteGateway(RemoteSyncOutcome.conflictDetected);
 
       final dispatcher = OutboxDispatcher(
         database: db,
@@ -202,5 +197,68 @@ void main() {
       expect(delivery.lastError, isNotNull);
       expect(operation!.status, 'conflict');
     });
+
+    test('recovers and dispatches a delivery with an expired lease', () async {
+      await enqueueRemoteEvent();
+
+      await (db.update(db.outboxDeliveriesTable)
+        ..where((t) => t.eventId.equals('TEST-EVENT-001'))).write(
+        OutboxDeliveriesTableCompanion(
+          status: const Value('processing'),
+          lockedUntil: Value(fixedNow.subtract(const Duration(minutes: 1))),
+        ),
+      );
+
+      final remote = FakeRemoteGateway(RemoteSyncOutcome.syncedToRemote);
+
+      final dispatcher = OutboxDispatcher(
+        database: db,
+        remoteGateway: remote,
+        tatGateway: FakeTatGateway(),
+        notificationGateway: FakeNotificationGateway(),
+        clock: () => fixedNow,
+      );
+
+      final claimed = await dispatcher.dispatchDue();
+      final delivery = await getDelivery();
+
+      expect(claimed, 1);
+      expect(remote.calls, 1);
+      expect(delivery.status, 'delivered');
+      expect(delivery.lockedUntil, isNull);
+    });
+
+    test(
+      'does not reclaim a delivery with an active processing lease',
+      () async {
+        await enqueueRemoteEvent();
+
+        await (db.update(db.outboxDeliveriesTable)
+          ..where((t) => t.eventId.equals('TEST-EVENT-001'))).write(
+          OutboxDeliveriesTableCompanion(
+            status: const Value('processing'),
+            lockedUntil: Value(fixedNow.add(const Duration(minutes: 1))),
+          ),
+        );
+
+        final remote = FakeRemoteGateway(RemoteSyncOutcome.syncedToRemote);
+
+        final dispatcher = OutboxDispatcher(
+          database: db,
+          remoteGateway: remote,
+          tatGateway: FakeTatGateway(),
+          notificationGateway: FakeNotificationGateway(),
+          clock: () => fixedNow,
+        );
+
+        final claimed = await dispatcher.dispatchDue();
+        final delivery = await getDelivery();
+
+        expect(claimed, 0);
+        expect(remote.calls, 0);
+        expect(delivery.status, 'processing');
+        expect(delivery.lockedUntil?.toUtc(), fixedNow.add(const Duration(minutes: 1)).toUtc());
+      },
+    );
   });
 }
