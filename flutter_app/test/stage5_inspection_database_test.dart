@@ -318,7 +318,7 @@ void main() {
         try {
           final versionRow =
               await migratedDb.customSelect('PRAGMA user_version').getSingle();
-          expect(versionRow.read<int>('user_version'), equals(10));
+          expect(versionRow.read<int>('user_version'), equals(11));
 
           // Existing v4 scan_history_table row preserved
           final v4Rows =

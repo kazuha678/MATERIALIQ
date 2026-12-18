@@ -198,8 +198,8 @@ void main() {
         leaseDuration: const Duration(minutes: 2),
       );
 
-      expect(firstClaim, isTrue);
-      expect(secondClaim, isFalse);
+      expect(firstClaim, isNotNull);
+      expect(secondClaim, isNull);
 
       final deliveries = await db.select(db.outboxDeliveriesTable).get();
 
@@ -212,6 +212,130 @@ void main() {
       );
     });
 
+    test(
+      'stale lease owner cannot modify a delivery reclaimed by another worker',
+      () async {
+        final firstNow = DateTime.utc(2026, 12, 13, 12);
+        final secondNow = firstNow.add(const Duration(minutes: 3));
+
+        await db.syncOutboxDao.enqueueOperation(
+          SyncOutboxTableCompanion.insert(
+            eventId: 'EVT-STALE-LEASE-001',
+            aggregateType: 'stock_movement',
+            aggregateId: 'INV-01',
+            operationType: 'assign_putaway',
+            payloadJson: '{"lotId":"INV-01"}',
+            createdAt: firstNow,
+          ),
+        );
+
+        final firstToken = await db.syncOutboxDao.claimDelivery(
+          eventId: 'EVT-STALE-LEASE-001',
+          destination: 'remote',
+          now: firstNow,
+          leaseDuration: const Duration(minutes: 2),
+        );
+
+        expect(firstToken, isNotNull);
+
+        final secondToken = await db.syncOutboxDao.claimDelivery(
+          eventId: 'EVT-STALE-LEASE-001',
+          destination: 'remote',
+          now: secondNow,
+          leaseDuration: const Duration(minutes: 2),
+        );
+
+        expect(secondToken, isNotNull);
+        expect(secondToken, isNot(equals(firstToken)));
+
+        final parentBefore =
+            await (db.select(db.syncOutboxTable)..where(
+              (t) => t.eventId.equals('EVT-STALE-LEASE-001'),
+            )).getSingle();
+
+        expect(
+          await db.syncOutboxDao.markDeliverySucceeded(
+            eventId: 'EVT-STALE-LEASE-001',
+            destination: 'remote',
+            leaseToken: firstToken!,
+            now: secondNow,
+          ),
+          isFalse,
+        );
+
+        expect(
+          await db.syncOutboxDao.recordDeliveryFailure(
+            eventId: 'EVT-STALE-LEASE-001',
+            destination: 'remote',
+            leaseToken: firstToken,
+            nextAttemptCount: 1,
+            nextAttemptAt: secondNow.add(const Duration(minutes: 2)),
+            errorMessage: 'Stale worker failure',
+            now: secondNow,
+          ),
+          isFalse,
+        );
+
+        expect(
+          await db.syncOutboxDao.releaseDeliveryForRetry(
+            eventId: 'EVT-STALE-LEASE-001',
+            destination: 'remote',
+            leaseToken: firstToken,
+            now: secondNow,
+          ),
+          isFalse,
+        );
+
+        expect(
+          await db.syncOutboxDao.markDeliveryConflict(
+            eventId: 'EVT-STALE-LEASE-001',
+            destination: 'remote',
+            leaseToken: firstToken,
+            reason: 'Stale worker conflict',
+            now: secondNow,
+          ),
+          isFalse,
+        );
+
+        final deliveryAfterStaleAttempts =
+            await (db.select(db.outboxDeliveriesTable)..where(
+              (t) => t.eventId.equals('EVT-STALE-LEASE-001'),
+            )).getSingle();
+
+        final parentAfterStaleAttempts =
+            await (db.select(db.syncOutboxTable)..where(
+              (t) => t.eventId.equals('EVT-STALE-LEASE-001'),
+            )).getSingle();
+
+        expect(deliveryAfterStaleAttempts.status, equals('processing'));
+        expect(deliveryAfterStaleAttempts.leaseToken, equals(secondToken));
+        expect(parentAfterStaleAttempts.status, equals(parentBefore.status));
+
+        expect(
+          await db.syncOutboxDao.markDeliverySucceeded(
+            eventId: 'EVT-STALE-LEASE-001',
+            destination: 'remote',
+            leaseToken: secondToken!,
+            now: secondNow,
+          ),
+          isTrue,
+        );
+
+        final finalDelivery =
+            await (db.select(db.outboxDeliveriesTable)..where(
+              (t) => t.eventId.equals('EVT-STALE-LEASE-001'),
+            )).getSingle();
+
+        final finalParent =
+            await (db.select(db.syncOutboxTable)..where(
+              (t) => t.eventId.equals('EVT-STALE-LEASE-001'),
+            )).getSingle();
+
+        expect(finalDelivery.status, equals('delivered'));
+        expect(finalDelivery.leaseToken, isNull);
+        expect(finalParent.status, equals('synced'));
+      },
+    );
     test('markDeliverySucceeded updates delivery and parent status', () async {
       final now = DateTime.utc(2026, 12, 13, 12);
 
@@ -226,7 +350,7 @@ void main() {
         ),
       );
 
-      await db.syncOutboxDao.claimDelivery(
+      final leaseToken = await db.syncOutboxDao.claimDelivery(
         eventId: 'EVT-SUCCESS-001',
         destination: 'remote',
         now: now,
@@ -236,6 +360,7 @@ void main() {
       await db.syncOutboxDao.markDeliverySucceeded(
         eventId: 'EVT-SUCCESS-001',
         destination: 'remote',
+        leaseToken: leaseToken!,
         now: now.add(const Duration(seconds: 10)),
       );
 
@@ -268,7 +393,7 @@ void main() {
         ),
       );
 
-      await db.syncOutboxDao.claimDelivery(
+      final leaseToken = await db.syncOutboxDao.claimDelivery(
         eventId: 'EVT-FAILURE-001',
         destination: 'remote',
         now: now,
@@ -278,6 +403,7 @@ void main() {
       await db.syncOutboxDao.recordDeliveryFailure(
         eventId: 'EVT-FAILURE-001',
         destination: 'remote',
+        leaseToken: leaseToken!,
         nextAttemptCount: 1,
         nextAttemptAt: retryAt,
         errorMessage: 'Temporary network error',
@@ -317,7 +443,7 @@ void main() {
           ),
         );
 
-        await db.syncOutboxDao.claimDelivery(
+        final leaseToken = await db.syncOutboxDao.claimDelivery(
           eventId: 'EVT-DEAD-LETTER-001',
           destination: 'remote',
           now: now,
@@ -327,6 +453,7 @@ void main() {
         await db.syncOutboxDao.recordDeliveryFailure(
           eventId: 'EVT-DEAD-LETTER-001',
           destination: 'remote',
+          leaseToken: leaseToken!,
           nextAttemptCount: 8,
           nextAttemptAt: retryAt,
           errorMessage: 'Maximum retry attempts reached',

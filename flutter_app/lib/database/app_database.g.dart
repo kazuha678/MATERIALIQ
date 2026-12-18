@@ -3982,6 +3982,17 @@ class $OutboxDeliveriesTableTable extends OutboxDeliveriesTable
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _leaseTokenMeta = const VerificationMeta(
+    'leaseToken',
+  );
+  @override
+  late final GeneratedColumn<String> leaseToken = GeneratedColumn<String>(
+    'lease_token',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _lastErrorMeta = const VerificationMeta(
     'lastError',
   );
@@ -4023,6 +4034,7 @@ class $OutboxDeliveriesTableTable extends OutboxDeliveriesTable
     attemptCount,
     nextAttemptAt,
     lockedUntil,
+    leaseToken,
     lastError,
     createdAt,
     updatedAt,
@@ -4091,6 +4103,12 @@ class $OutboxDeliveriesTableTable extends OutboxDeliveriesTable
         ),
       );
     }
+    if (data.containsKey('lease_token')) {
+      context.handle(
+        _leaseTokenMeta,
+        leaseToken.isAcceptableOrUnknown(data['lease_token']!, _leaseTokenMeta),
+      );
+    }
     if (data.containsKey('last_error')) {
       context.handle(
         _lastErrorMeta,
@@ -4150,6 +4168,10 @@ class $OutboxDeliveriesTableTable extends OutboxDeliveriesTable
         DriftSqlType.dateTime,
         data['${effectivePrefix}locked_until'],
       ),
+      leaseToken: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lease_token'],
+      ),
       lastError: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}last_error'],
@@ -4181,6 +4203,7 @@ class OutboxDeliveryRow extends DataClass
   final int attemptCount;
   final DateTime? nextAttemptAt;
   final DateTime? lockedUntil;
+  final String? leaseToken;
   final String? lastError;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -4191,6 +4214,7 @@ class OutboxDeliveryRow extends DataClass
     required this.attemptCount,
     this.nextAttemptAt,
     this.lockedUntil,
+    this.leaseToken,
     this.lastError,
     required this.createdAt,
     required this.updatedAt,
@@ -4207,6 +4231,9 @@ class OutboxDeliveryRow extends DataClass
     }
     if (!nullToAbsent || lockedUntil != null) {
       map['locked_until'] = Variable<DateTime>(lockedUntil);
+    }
+    if (!nullToAbsent || leaseToken != null) {
+      map['lease_token'] = Variable<String>(leaseToken);
     }
     if (!nullToAbsent || lastError != null) {
       map['last_error'] = Variable<String>(lastError);
@@ -4230,6 +4257,10 @@ class OutboxDeliveryRow extends DataClass
           lockedUntil == null && nullToAbsent
               ? const Value.absent()
               : Value(lockedUntil),
+      leaseToken:
+          leaseToken == null && nullToAbsent
+              ? const Value.absent()
+              : Value(leaseToken),
       lastError:
           lastError == null && nullToAbsent
               ? const Value.absent()
@@ -4251,6 +4282,7 @@ class OutboxDeliveryRow extends DataClass
       attemptCount: serializer.fromJson<int>(json['attemptCount']),
       nextAttemptAt: serializer.fromJson<DateTime?>(json['nextAttemptAt']),
       lockedUntil: serializer.fromJson<DateTime?>(json['lockedUntil']),
+      leaseToken: serializer.fromJson<String?>(json['leaseToken']),
       lastError: serializer.fromJson<String?>(json['lastError']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -4266,6 +4298,7 @@ class OutboxDeliveryRow extends DataClass
       'attemptCount': serializer.toJson<int>(attemptCount),
       'nextAttemptAt': serializer.toJson<DateTime?>(nextAttemptAt),
       'lockedUntil': serializer.toJson<DateTime?>(lockedUntil),
+      'leaseToken': serializer.toJson<String?>(leaseToken),
       'lastError': serializer.toJson<String?>(lastError),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -4279,6 +4312,7 @@ class OutboxDeliveryRow extends DataClass
     int? attemptCount,
     Value<DateTime?> nextAttemptAt = const Value.absent(),
     Value<DateTime?> lockedUntil = const Value.absent(),
+    Value<String?> leaseToken = const Value.absent(),
     Value<String?> lastError = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -4290,6 +4324,7 @@ class OutboxDeliveryRow extends DataClass
     nextAttemptAt:
         nextAttemptAt.present ? nextAttemptAt.value : this.nextAttemptAt,
     lockedUntil: lockedUntil.present ? lockedUntil.value : this.lockedUntil,
+    leaseToken: leaseToken.present ? leaseToken.value : this.leaseToken,
     lastError: lastError.present ? lastError.value : this.lastError,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -4310,6 +4345,8 @@ class OutboxDeliveryRow extends DataClass
               : this.nextAttemptAt,
       lockedUntil:
           data.lockedUntil.present ? data.lockedUntil.value : this.lockedUntil,
+      leaseToken:
+          data.leaseToken.present ? data.leaseToken.value : this.leaseToken,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -4325,6 +4362,7 @@ class OutboxDeliveryRow extends DataClass
           ..write('attemptCount: $attemptCount, ')
           ..write('nextAttemptAt: $nextAttemptAt, ')
           ..write('lockedUntil: $lockedUntil, ')
+          ..write('leaseToken: $leaseToken, ')
           ..write('lastError: $lastError, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -4340,6 +4378,7 @@ class OutboxDeliveryRow extends DataClass
     attemptCount,
     nextAttemptAt,
     lockedUntil,
+    leaseToken,
     lastError,
     createdAt,
     updatedAt,
@@ -4354,6 +4393,7 @@ class OutboxDeliveryRow extends DataClass
           other.attemptCount == this.attemptCount &&
           other.nextAttemptAt == this.nextAttemptAt &&
           other.lockedUntil == this.lockedUntil &&
+          other.leaseToken == this.leaseToken &&
           other.lastError == this.lastError &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -4367,6 +4407,7 @@ class OutboxDeliveriesTableCompanion
   final Value<int> attemptCount;
   final Value<DateTime?> nextAttemptAt;
   final Value<DateTime?> lockedUntil;
+  final Value<String?> leaseToken;
   final Value<String?> lastError;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -4378,6 +4419,7 @@ class OutboxDeliveriesTableCompanion
     this.attemptCount = const Value.absent(),
     this.nextAttemptAt = const Value.absent(),
     this.lockedUntil = const Value.absent(),
+    this.leaseToken = const Value.absent(),
     this.lastError = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -4390,6 +4432,7 @@ class OutboxDeliveriesTableCompanion
     this.attemptCount = const Value.absent(),
     this.nextAttemptAt = const Value.absent(),
     this.lockedUntil = const Value.absent(),
+    this.leaseToken = const Value.absent(),
     this.lastError = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -4405,6 +4448,7 @@ class OutboxDeliveriesTableCompanion
     Expression<int>? attemptCount,
     Expression<DateTime>? nextAttemptAt,
     Expression<DateTime>? lockedUntil,
+    Expression<String>? leaseToken,
     Expression<String>? lastError,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -4417,6 +4461,7 @@ class OutboxDeliveriesTableCompanion
       if (attemptCount != null) 'attempt_count': attemptCount,
       if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
       if (lockedUntil != null) 'locked_until': lockedUntil,
+      if (leaseToken != null) 'lease_token': leaseToken,
       if (lastError != null) 'last_error': lastError,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -4431,6 +4476,7 @@ class OutboxDeliveriesTableCompanion
     Value<int>? attemptCount,
     Value<DateTime?>? nextAttemptAt,
     Value<DateTime?>? lockedUntil,
+    Value<String?>? leaseToken,
     Value<String?>? lastError,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -4443,6 +4489,7 @@ class OutboxDeliveriesTableCompanion
       attemptCount: attemptCount ?? this.attemptCount,
       nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
       lockedUntil: lockedUntil ?? this.lockedUntil,
+      leaseToken: leaseToken ?? this.leaseToken,
       lastError: lastError ?? this.lastError,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -4471,6 +4518,9 @@ class OutboxDeliveriesTableCompanion
     if (lockedUntil.present) {
       map['locked_until'] = Variable<DateTime>(lockedUntil.value);
     }
+    if (leaseToken.present) {
+      map['lease_token'] = Variable<String>(leaseToken.value);
+    }
     if (lastError.present) {
       map['last_error'] = Variable<String>(lastError.value);
     }
@@ -4495,6 +4545,7 @@ class OutboxDeliveriesTableCompanion
           ..write('attemptCount: $attemptCount, ')
           ..write('nextAttemptAt: $nextAttemptAt, ')
           ..write('lockedUntil: $lockedUntil, ')
+          ..write('leaseToken: $leaseToken, ')
           ..write('lastError: $lastError, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -21440,6 +21491,7 @@ typedef $$OutboxDeliveriesTableTableCreateCompanionBuilder =
       Value<int> attemptCount,
       Value<DateTime?> nextAttemptAt,
       Value<DateTime?> lockedUntil,
+      Value<String?> leaseToken,
       Value<String?> lastError,
       required DateTime createdAt,
       required DateTime updatedAt,
@@ -21453,6 +21505,7 @@ typedef $$OutboxDeliveriesTableTableUpdateCompanionBuilder =
       Value<int> attemptCount,
       Value<DateTime?> nextAttemptAt,
       Value<DateTime?> lockedUntil,
+      Value<String?> leaseToken,
       Value<String?> lastError,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -21523,6 +21576,11 @@ class $$OutboxDeliveriesTableTableFilterComposer
 
   ColumnFilters<DateTime> get lockedUntil => $composableBuilder(
     column: $table.lockedUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get leaseToken => $composableBuilder(
+    column: $table.leaseToken,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -21599,6 +21657,11 @@ class $$OutboxDeliveriesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get leaseToken => $composableBuilder(
+    column: $table.leaseToken,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get lastError => $composableBuilder(
     column: $table.lastError,
     builder: (column) => ColumnOrderings(column),
@@ -21667,6 +21730,11 @@ class $$OutboxDeliveriesTableTableAnnotationComposer
 
   GeneratedColumn<DateTime> get lockedUntil => $composableBuilder(
     column: $table.lockedUntil,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get leaseToken => $composableBuilder(
+    column: $table.leaseToken,
     builder: (column) => column,
   );
 
@@ -21748,6 +21816,7 @@ class $$OutboxDeliveriesTableTableTableManager
                 Value<int> attemptCount = const Value.absent(),
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
                 Value<DateTime?> lockedUntil = const Value.absent(),
+                Value<String?> leaseToken = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -21759,6 +21828,7 @@ class $$OutboxDeliveriesTableTableTableManager
                 attemptCount: attemptCount,
                 nextAttemptAt: nextAttemptAt,
                 lockedUntil: lockedUntil,
+                leaseToken: leaseToken,
                 lastError: lastError,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -21772,6 +21842,7 @@ class $$OutboxDeliveriesTableTableTableManager
                 Value<int> attemptCount = const Value.absent(),
                 Value<DateTime?> nextAttemptAt = const Value.absent(),
                 Value<DateTime?> lockedUntil = const Value.absent(),
+                Value<String?> leaseToken = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -21783,6 +21854,7 @@ class $$OutboxDeliveriesTableTableTableManager
                 attemptCount: attemptCount,
                 nextAttemptAt: nextAttemptAt,
                 lockedUntil: lockedUntil,
+                leaseToken: leaseToken,
                 lastError: lastError,
                 createdAt: createdAt,
                 updatedAt: updatedAt,

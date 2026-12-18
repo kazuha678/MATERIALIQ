@@ -21,6 +21,8 @@ class OutboxDeliveriesTable extends Table {
 
   DateTimeColumn get lockedUntil => dateTime().nullable()();
 
+  TextColumn get leaseToken => text().nullable()();
+
   TextColumn get lastError => text().nullable()();
 
   DateTimeColumn get createdAt => dateTime()();

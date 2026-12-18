@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import '../../database/app_database.dart';
@@ -41,14 +40,14 @@ class OutboxDispatcher {
     var claimedCount = 0;
 
     for (final delivery in deliveries) {
-      final claimed = await _db.syncOutboxDao.claimDelivery(
+      final leaseToken = await _db.syncOutboxDao.claimDelivery(
         eventId: delivery.eventId,
         destination: delivery.destination,
         now: now,
         leaseDuration: _leaseDuration,
       );
 
-      if (!claimed) continue;
+      if (leaseToken == null) continue;
 
       claimedCount++;
 
@@ -58,9 +57,7 @@ class OutboxDispatcher {
         );
 
         if (operation == null) {
-          throw StateError(
-            'Outbox operation not found: ${delivery.eventId}',
-          );
+          throw StateError('Outbox operation not found: ${delivery.eventId}');
         }
 
         await _dispatchOperation(
@@ -68,12 +65,14 @@ class OutboxDispatcher {
           destination: delivery.destination,
           operation: operation,
           attemptCount: delivery.attemptCount,
+          leaseToken: leaseToken,
         );
       } catch (error) {
         await _recordFailure(
           eventId: delivery.eventId,
           destination: delivery.destination,
           attemptCount: delivery.attemptCount,
+          leaseToken: leaseToken,
           error: error,
         );
       }
@@ -87,6 +86,7 @@ class OutboxDispatcher {
     required String destination,
     required SyncOutboxRow operation,
     required int attemptCount,
+    required String leaseToken,
   }) async {
     switch (destination) {
       case 'remote':
@@ -95,6 +95,7 @@ class OutboxDispatcher {
           operation: operation,
           destination: destination,
           attemptCount: attemptCount,
+          leaseToken: leaseToken,
         );
         return;
 
@@ -104,6 +105,7 @@ class OutboxDispatcher {
           operation: operation,
           destination: destination,
           attemptCount: attemptCount,
+          leaseToken: leaseToken,
         );
         return;
 
@@ -113,16 +115,18 @@ class OutboxDispatcher {
           operation: operation,
           destination: destination,
           attemptCount: attemptCount,
+          leaseToken: leaseToken,
         );
         return;
 
       case 'local_only':
-  await _db.syncOutboxDao.markDeliverySkipped(
-    eventId: eventId,
-    destination: destination,
-    now: _clock().toUtc(),
-  );
-  return;
+        await _db.syncOutboxDao.markDeliverySkipped(
+          eventId: eventId,
+          destination: destination,
+          leaseToken: leaseToken,
+          now: _clock().toUtc(),
+        );
+        return;
 
       default:
         throw StateError('Unsupported outbox destination: $destination');
@@ -134,6 +138,7 @@ class OutboxDispatcher {
     required SyncOutboxRow operation,
     required String destination,
     required int attemptCount,
+    required String leaseToken,
   }) async {
     final outcome = await _remoteGateway.pushOutboxEvent(
       eventId: operation.eventId,
@@ -146,20 +151,21 @@ class OutboxDispatcher {
 
     switch (outcome) {
       case RemoteSyncOutcome.syncedToRemote:
-        await _markSucceeded(eventId, destination);
+        await _markSucceeded(eventId, destination, leaseToken);
         return;
 
       case RemoteSyncOutcome.conflictDetected:
         await _db.syncOutboxDao.markDeliveryConflict(
           eventId: eventId,
           destination: destination,
+          leaseToken: leaseToken,
           reason: 'Remote synchronization conflict.',
           now: _clock().toUtc(),
         );
         return;
 
       case RemoteSyncOutcome.acceptedOfflineMock:
-        await _releaseOffline(eventId, destination);
+        await _releaseOffline(eventId, destination, leaseToken);
         return;
 
       case RemoteSyncOutcome.transientFailure:
@@ -167,6 +173,7 @@ class OutboxDispatcher {
           eventId: eventId,
           destination: destination,
           attemptCount: attemptCount,
+          leaseToken: leaseToken,
           error: StateError('Remote synchronization temporarily failed.'),
         );
         return;
@@ -178,12 +185,14 @@ class OutboxDispatcher {
     required SyncOutboxRow operation,
     required String destination,
     required int attemptCount,
+    required String leaseToken,
   }) async {
     final payload = _decodePayload(operation.payloadJson);
     final shipmentId = _requiredString(payload, 'shipmentId');
 
-    final arrival = await _db.shipmentDao
-        .getVehicleArrivalByShipmentId(shipmentId);
+    final arrival = await _db.shipmentDao.getVehicleArrivalByShipmentId(
+      shipmentId,
+    );
 
     if (arrival == null ||
         arrival.gateExitAt == null ||
@@ -203,11 +212,11 @@ class OutboxDispatcher {
 
     switch (outcome) {
       case TatPublishOutcome.publishedToTat:
-        await _markSucceeded(eventId, destination);
+        await _markSucceeded(eventId, destination, leaseToken);
         return;
 
       case TatPublishOutcome.recordedOfflineMock:
-        await _releaseOffline(eventId, destination);
+        await _releaseOffline(eventId, destination, leaseToken);
         return;
 
       case TatPublishOutcome.deferred:
@@ -215,6 +224,7 @@ class OutboxDispatcher {
           eventId: eventId,
           destination: destination,
           attemptCount: attemptCount,
+          leaseToken: leaseToken,
           error: StateError('TAT publication was deferred.'),
         );
         return;
@@ -226,6 +236,7 @@ class OutboxDispatcher {
     required SyncOutboxRow operation,
     required String destination,
     required int attemptCount,
+    required String leaseToken,
   }) async {
     final payload = _decodePayload(operation.payloadJson);
 
@@ -236,23 +247,23 @@ class OutboxDispatcher {
     final rejectedQuantity = _requiredInt(payload, 'rejectedQuantity');
     final reason = _requiredString(payload, 'reason');
 
-    final outcome = await _notificationGateway
-        .dispatchInspectionNotification(
+    final outcome = await _notificationGateway.dispatchInspectionNotification(
       eventId: eventId,
       recipientRole: 'supplier_and_buyer',
       targetId: supplierId,
       subject: 'QC $decision: $shipmentRef ($inspectionRef)',
-      body: '$rejectedQuantity unit(s) recommended for quarantine. '
+      body:
+          '$rejectedQuantity unit(s) recommended for quarantine. '
           'Reason: $reason',
     );
 
     switch (outcome) {
       case NotificationDispatchOutcome.sentEmail:
-        await _markSucceeded(eventId, destination);
+        await _markSucceeded(eventId, destination, leaseToken);
         return;
 
       case NotificationDispatchOutcome.queuedOfflineMock:
-        await _releaseOffline(eventId, destination);
+        await _releaseOffline(eventId, destination, leaseToken);
         return;
 
       case NotificationDispatchOutcome.deferred:
@@ -260,6 +271,7 @@ class OutboxDispatcher {
           eventId: eventId,
           destination: destination,
           attemptCount: attemptCount,
+          leaseToken: leaseToken,
           error: StateError('Email delivery was deferred.'),
         );
         return;
@@ -270,9 +282,7 @@ class OutboxDispatcher {
     final decoded = jsonDecode(payloadJson);
 
     if (decoded is! Map<String, dynamic>) {
-      throw const FormatException(
-        'Outbox payload must be a JSON object.',
-      );
+      throw const FormatException('Outbox payload must be a JSON object.');
     }
 
     return decoded;
@@ -298,18 +308,28 @@ class OutboxDispatcher {
     return value;
   }
 
-  Future<void> _markSucceeded(String eventId, String destination) {
+  Future<void> _markSucceeded(
+    String eventId,
+    String destination,
+    String leaseToken,
+  ) {
     return _db.syncOutboxDao.markDeliverySucceeded(
       eventId: eventId,
       destination: destination,
+      leaseToken: leaseToken,
       now: _clock().toUtc(),
     );
   }
 
-  Future<void> _releaseOffline(String eventId, String destination) {
+  Future<void> _releaseOffline(
+    String eventId,
+    String destination,
+    String leaseToken,
+  ) {
     return _db.syncOutboxDao.releaseDeliveryForRetry(
       eventId: eventId,
       destination: destination,
+      leaseToken: leaseToken,
       now: _clock().toUtc(),
     );
   }
@@ -317,6 +337,7 @@ class OutboxDispatcher {
   Future<void> _recordFailure({
     required String eventId,
     required String destination,
+    required String leaseToken,
     required int attemptCount,
     required Object error,
   }) async {
@@ -328,10 +349,9 @@ class OutboxDispatcher {
     await _db.syncOutboxDao.recordDeliveryFailure(
       eventId: eventId,
       destination: destination,
+      leaseToken: leaseToken,
       nextAttemptCount: nextAttemptCount,
-      nextAttemptAt: now.add(
-        Duration(minutes: delayMinutes),
-      ),
+      nextAttemptAt: now.add(Duration(minutes: delayMinutes)),
       errorMessage: error.toString(),
       now: now,
     );

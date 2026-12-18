@@ -67,7 +67,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -200,6 +200,12 @@ class AppDatabase extends _$AppDatabase {
             inspectionRecordsTable.physicalDamageReason,
           );
         }
+      }
+      if (from >= 6 && from < 11) {
+        await m.addColumn(
+          outboxDeliveriesTable,
+          outboxDeliveriesTable.leaseToken,
+        );
       }
       await _createStockMovementLedgerTriggers();
 

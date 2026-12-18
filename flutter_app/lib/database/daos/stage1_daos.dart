@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 import '../app_database.dart';
 import '../tables/stage1_tables.dart';
@@ -197,12 +198,14 @@ class SyncOutboxDao extends DatabaseAccessor<AppDatabase>
       ..where((t) => t.eventId.equals(eventId))).getSingleOrNull();
   }
 
-  Future<bool> claimDelivery({
+  Future<String?> claimDelivery({
     required String eventId,
     required String destination,
     required DateTime now,
     required Duration leaseDuration,
   }) async {
+    final leaseToken = const Uuid().v4();
+
     final updated = await (update(outboxDeliveriesTable)..where(
       (t) =>
           t.eventId.equals(eventId) &
@@ -219,98 +222,134 @@ class SyncOutboxDao extends DatabaseAccessor<AppDatabase>
       OutboxDeliveriesTableCompanion(
         status: const Value('processing'),
         lockedUntil: Value(now.add(leaseDuration)),
+        leaseToken: Value(leaseToken),
         updatedAt: Value(now),
       ),
     );
 
-    return updated == 1;
+    return updated == 1 ? leaseToken : null;
   }
 
-  Future<void> releaseDeliveryForRetry({
+  Future<bool> releaseDeliveryForRetry({
     required String eventId,
     required String destination,
+    required String leaseToken,
     required DateTime now,
   }) async {
-    await (update(outboxDeliveriesTable)..where(
+    final updated = await (update(outboxDeliveriesTable)..where(
       (t) =>
           t.eventId.equals(eventId) &
           t.destination.equals(destination) &
-          t.status.equals('processing'),
+          t.status.equals('processing') &
+          t.leaseToken.equals(leaseToken),
     )).write(
       OutboxDeliveriesTableCompanion(
         status: const Value('queued'),
         lockedUntil: const Value(null),
+        leaseToken: const Value(null),
         nextAttemptAt: const Value(null),
         updatedAt: Value(now),
       ),
     );
 
-    await refreshParentStatus(eventId);
+    if (updated == 1) {
+      await refreshParentStatus(eventId);
+    }
+    return updated == 1;
   }
 
-  Future<void> markDeliverySkipped({
+  Future<bool> markDeliverySkipped({
     required String eventId,
     required String destination,
+    required String leaseToken,
     required DateTime now,
   }) async {
-    await (update(outboxDeliveriesTable)..where(
-      (t) => t.eventId.equals(eventId) & t.destination.equals(destination),
+    final updated = await (update(outboxDeliveriesTable)..where(
+      (t) =>
+          t.eventId.equals(eventId) &
+          t.destination.equals(destination) &
+          t.status.equals('processing') &
+          t.leaseToken.equals(leaseToken),
     )).write(
       OutboxDeliveriesTableCompanion(
         status: const Value('skipped'),
         lockedUntil: const Value(null),
+        leaseToken: const Value(null),
         nextAttemptAt: const Value(null),
         updatedAt: Value(now),
       ),
     );
 
-    await refreshParentStatus(eventId);
+    if (updated == 1) {
+      await refreshParentStatus(eventId);
+    }
+    return updated == 1;
   }
 
-  Future<void> markDeliverySucceeded({
+  Future<bool> markDeliverySucceeded({
     required String eventId,
     required String destination,
+    required String leaseToken,
     required DateTime now,
   }) async {
-    await (update(outboxDeliveriesTable)..where(
-      (t) => t.eventId.equals(eventId) & t.destination.equals(destination),
+    final updated = await (update(outboxDeliveriesTable)..where(
+      (t) =>
+          t.eventId.equals(eventId) &
+          t.destination.equals(destination) &
+          t.status.equals('processing') &
+          t.leaseToken.equals(leaseToken),
     )).write(
       OutboxDeliveriesTableCompanion(
         status: const Value('delivered'),
         lockedUntil: const Value(null),
+        leaseToken: const Value(null),
         nextAttemptAt: const Value(null),
         lastError: const Value(null),
         updatedAt: Value(now),
       ),
     );
-    await refreshParentStatus(eventId);
+
+    if (updated == 1) {
+      await refreshParentStatus(eventId);
+    }
+    return updated == 1;
   }
 
-  Future<void> markDeliveryConflict({
+  Future<bool> markDeliveryConflict({
     required String eventId,
     required String destination,
+    required String leaseToken,
     required String reason,
     required DateTime now,
   }) async {
-    await transaction(() async {
-      await (update(outboxDeliveriesTable)..where(
-        (t) => t.eventId.equals(eventId) & t.destination.equals(destination),
+    return transaction(() async {
+      final updated = await (update(outboxDeliveriesTable)..where(
+        (t) =>
+            t.eventId.equals(eventId) &
+            t.destination.equals(destination) &
+            t.status.equals('processing') &
+            t.leaseToken.equals(leaseToken),
       )).write(
         OutboxDeliveriesTableCompanion(
           status: const Value('conflict'),
           lockedUntil: const Value(null),
+          leaseToken: const Value(null),
           lastError: Value(reason),
           updatedAt: Value(now),
         ),
       );
 
-      await markConflict(eventId, reason);
+      if (updated == 1) {
+        await markConflict(eventId, reason);
+      }
+      return updated == 1;
     });
   }
 
-  Future<void> recordDeliveryFailure({
+  Future<bool> recordDeliveryFailure({
     required String eventId,
     required String destination,
+    required String leaseToken,
     required int nextAttemptCount,
     required DateTime nextAttemptAt,
     required String errorMessage,
@@ -318,19 +357,28 @@ class SyncOutboxDao extends DatabaseAccessor<AppDatabase>
   }) async {
     final nextStatus = nextAttemptCount >= 8 ? 'dead_letter' : 'failed';
 
-    await (update(outboxDeliveriesTable)..where(
-      (t) => t.eventId.equals(eventId) & t.destination.equals(destination),
+    final updated = await (update(outboxDeliveriesTable)..where(
+      (t) =>
+          t.eventId.equals(eventId) &
+          t.destination.equals(destination) &
+          t.status.equals('processing') &
+          t.leaseToken.equals(leaseToken),
     )).write(
       OutboxDeliveriesTableCompanion(
         status: Value(nextStatus),
         attemptCount: Value(nextAttemptCount),
         nextAttemptAt: Value(nextAttemptAt),
         lockedUntil: const Value(null),
+        leaseToken: const Value(null),
         lastError: Value(errorMessage),
         updatedAt: Value(now),
       ),
     );
-    await refreshParentStatus(eventId);
+
+    if (updated == 1) {
+      await refreshParentStatus(eventId);
+    }
+    return updated == 1;
   }
 
   Future<List<OutboxDeliveryRow>> getDueDeliveries({
