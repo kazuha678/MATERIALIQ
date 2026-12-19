@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:materialiq/core/constants/app_roles.dart';
@@ -36,7 +37,6 @@ class _SpyTatGateway implements TatTelemetryGateway {
     return TatPublishOutcome.recordedOfflineMock;
   }
 }
-
 void main() {
   late AppDatabase db;
   late DriftMasterDataRepository masterRepo;
@@ -468,6 +468,128 @@ void main() {
           ),
           throwsA(isA<UnauthorizedRoleException>()),
         );
+      },
+    );
+
+    test(
+      'DAO updateShipment and updateVehicleArrival enforce expectedVersion optimistic concurrency',
+      () async {
+        final warehouseOp = userFor(UserRole.warehouseOperator);
+        final shipment = await shipmentRepo.getShipmentById(warehouseOp, 'SHP-01');
+        expect(shipment, isNotNull);
+        final initialShipmentVersion = shipment!.version;
+
+        // Current-version shipment update succeeds
+        final shipUpdated = await db.shipmentDao.updateShipment(
+          shipment.id,
+          facilityId: shipment.facilityId,
+          expectedVersion: initialShipmentVersion,
+          companion: ShipmentsTableCompanion(
+            stage: Value(ShipmentStage.arrived.name),
+            version: Value(initialShipmentVersion + 1),
+            updatedAt: Value(DateTime.utc(2026, 12, 1, 10, 0)),
+          ),
+        );
+        expect(shipUpdated, equals(1));
+
+        // Stale-version shipment update affects 0 rows
+        final staleShipUpdated = await db.shipmentDao.updateShipment(
+          shipment.id,
+          facilityId: shipment.facilityId,
+          expectedVersion: initialShipmentVersion,
+          companion: ShipmentsTableCompanion(
+            stage: Value(ShipmentStage.rejected.name),
+            version: Value(initialShipmentVersion + 1),
+            updatedAt: Value(DateTime.utc(2026, 12, 1, 10, 5)),
+          ),
+        );
+        expect(staleShipUpdated, equals(0));
+
+        final afterShip =
+            await shipmentRepo.getShipmentById(warehouseOp, 'SHP-01');
+        expect(afterShip!.version, equals(initialShipmentVersion + 1));
+        expect(afterShip.stage, equals(ShipmentStage.arrived));
+
+        // Vehicle arrival optimistic concurrency on seeded ARR-02 (SHP-02)
+        final arrival = await shipmentRepo.getVehicleArrivalByShipmentId(
+          warehouseOp,
+          'SHP-02',
+        );
+        expect(arrival, isNotNull);
+        final initialArrivalVersion = arrival!.version;
+
+        final arrUpdated = await db.shipmentDao.updateVehicleArrival(
+          arrival.id,
+          facilityId: arrival.facilityId,
+          expectedVersion: initialArrivalVersion,
+          companion: VehicleArrivalsTableCompanion(
+            notes: const Value('Updated TAT notes'),
+            version: Value(initialArrivalVersion + 1),
+            updatedAt: Value(DateTime.utc(2026, 12, 1, 10, 10)),
+          ),
+        );
+        expect(arrUpdated, equals(1));
+
+        final staleArrUpdated = await db.shipmentDao.updateVehicleArrival(
+          arrival.id,
+          facilityId: arrival.facilityId,
+          expectedVersion: initialArrivalVersion,
+          companion: VehicleArrivalsTableCompanion(
+            notes: const Value('Stale overwrite'),
+            version: Value(initialArrivalVersion + 1),
+            updatedAt: Value(DateTime.utc(2026, 12, 1, 10, 15)),
+          ),
+        );
+        expect(staleArrUpdated, equals(0));
+
+        final afterArr = await shipmentRepo.getVehicleArrivalByShipmentId(
+          warehouseOp,
+          'SHP-02',
+        );
+        expect(afterArr!.version, equals(initialArrivalVersion + 1));
+        expect(afterArr.notes, equals('Updated TAT notes'));
+      },
+    );
+
+    test(
+      'failed TAT update rolls back and does not publish telemetry',
+      () async {
+        final admin = userFor(UserRole.administrator);
+        const eventId = 'EVT-TAT-FAIL-TELEMETRY';
+        final auditCountBefore =
+    (await db.select(db.auditEventsTable).get()).length;
+
+        await db.customStatement('''
+          CREATE TEMP TRIGGER block_vehicle_arrival_update
+          BEFORE UPDATE ON vehicle_arrivals_table
+          BEGIN
+            SELECT RAISE(IGNORE);
+          END;
+        ''');
+
+        try {
+          await expectLater(
+            shipmentRepo.updateVehicleTatTimestamps(
+              actor: admin,
+              eventId: eventId,
+              shipmentId: 'SHP-02',
+              verificationStartedAt: DateTime.utc(2026, 12, 1, 10, 0),
+            ),
+            throwsA(isA<InvalidStateTransitionException>()),
+          );
+        } finally {
+          await db.customStatement(
+            'DROP TRIGGER IF EXISTS block_vehicle_arrival_update;',
+          );
+        }
+
+        expect(spyTatGateway.published, isEmpty);
+
+        final queued = await db.syncOutboxDao.getQueuedOperations();
+        expect(queued.map((e) => e.eventId), isNot(contains(eventId)));
+
+               final audits = await db.select(db.auditEventsTable).get();
+        expect(audits.length, equals(auditCountBefore));
       },
     );
   });

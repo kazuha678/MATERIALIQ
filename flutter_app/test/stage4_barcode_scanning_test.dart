@@ -267,6 +267,25 @@ void main() {
       );
       expect(ownMat.outcome, equals(ScanLookupOutcome.matchedMaterial));
       expect(ownMat.warehouseLocation, isNull);
+
+      final sup1History = await lookupRepo.watchRecentScans(supplier1).first;
+      expect(
+        sup1History.map((e) => e.eventId),
+        contains('EVT-SCN-SUP-OK-1'),
+      );
+      expect(
+        sup1History.map((e) => e.eventId),
+        isNot(contains('EVT-SCN-SUP-BLK-1')),
+      );
+      expect(sup1History.every((e) => e.supplierId == 'SUP-01'), isTrue);
+
+      final warehouseOp = userFor(UserRole.warehouseOperator);
+      final operatorHistory =
+          await lookupRepo.watchRecentScans(warehouseOp).first;
+      expect(
+        operatorHistory.map((e) => e.eventId),
+        containsAll(['EVT-SCN-SUP-OK-1', 'EVT-SCN-SUP-BLK-1']),
+      );
     });
   });
 

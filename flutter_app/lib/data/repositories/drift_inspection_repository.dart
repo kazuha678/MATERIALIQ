@@ -285,6 +285,7 @@ class DriftInspectionRepository implements InspectionRepository {
         final updatedCount = await _db.shipmentDao.updateShipment(
           shipmentId,
           facilityId: shipRow.facilityId,
+          expectedVersion: shipRow.version,
           companion: ShipmentsTableCompanion(
             stage: Value(ShipmentStage.inspectionPending.name),
             version: Value(shipRow.version + 1),
@@ -293,9 +294,9 @@ class DriftInspectionRepository implements InspectionRepository {
           ),
         );
         if (updatedCount != 1) {
-          throw const DomainValidationException([
-            'Shipment could not be updated in your facility.',
-          ]);
+          throw const InvalidStateTransitionException(
+            'Shipment was modified concurrently; please refresh and retry.',
+          );
         }
         await _db.shipmentDao.insertCheckpoint(
           ShipmentCheckpointsTableCompanion.insert(
@@ -555,6 +556,7 @@ class DriftInspectionRepository implements InspectionRepository {
       final updatedShipmentCount = await _db.shipmentDao.updateShipment(
         shipRow.id,
         facilityId: shipRow.facilityId,
+        expectedVersion: shipRow.version,
         companion: ShipmentsTableCompanion(
           stage: Value(nextShipmentStage.name),
           acceptedQuantity: Value(acceptedQuantity),
@@ -565,9 +567,9 @@ class DriftInspectionRepository implements InspectionRepository {
         ),
       );
       if (updatedShipmentCount != 1) {
-        throw const DomainValidationException([
-          'Shipment could not be updated in your facility.',
-        ]);
+        throw const InvalidStateTransitionException(
+          'Shipment was modified concurrently; please refresh and retry.',
+        );
       }
 
       await _db.shipmentDao.insertCheckpoint(
@@ -925,6 +927,7 @@ class DriftInspectionRepository implements InspectionRepository {
       final updatedCount = await _db.inspectionDao.updateQuarantineDisposition(
         id: quarantineId,
         facilityId: actor.facilityId,
+        expectedVersion: existing.version,
         dispositionStatus: dispositionStatus,
         quarantineZoneCode: quarantineZoneCode.trim(),
         nextVersion: existing.version + 1,
@@ -932,9 +935,9 @@ class DriftInspectionRepository implements InspectionRepository {
       );
 
       if (updatedCount != 1) {
-        throw const DomainValidationException([
-          'Quarantine record not found in your facility or was not updated.',
-        ]);
+        throw const InvalidStateTransitionException(
+          'Quarantine record was modified concurrently; please refresh and retry.',
+        );
       }
 
       await _db.masterDataDao.insertAuditEvent(

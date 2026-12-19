@@ -466,6 +466,7 @@ class DriftShipmentRepository implements ShipmentRepository {
       final updatedCount = await _db.shipmentDao.updateShipment(
         shipmentId,
         facilityId: row.facilityId,
+        expectedVersion: row.version,
         companion: ShipmentsTableCompanion(
           stage: Value(nextStage.name),
           version: Value(row.version + 1),
@@ -474,9 +475,9 @@ class DriftShipmentRepository implements ShipmentRepository {
         ),
       );
       if (updatedCount != 1) {
-        throw const DomainValidationException([
-          'Shipment could not be updated in your facility.',
-        ]);
+        throw const InvalidStateTransitionException(
+          'Shipment was modified concurrently; please refresh and retry.',
+        );
       }
 
       await _db.shipmentDao.insertCheckpoint(
@@ -592,6 +593,7 @@ class DriftShipmentRepository implements ShipmentRepository {
       final updatedCount = await _db.shipmentDao.updateShipment(
         shipmentId,
         facilityId: row.facilityId,
+        expectedVersion: row.version,
         companion: ShipmentsTableCompanion(
           version: Value(row.version + 1),
           updatedAt: Value(now),
@@ -599,9 +601,9 @@ class DriftShipmentRepository implements ShipmentRepository {
         ),
       );
       if (updatedCount != 1) {
-        throw const DomainValidationException([
-          'Shipment could not be updated in your facility.',
-        ]);
+        throw const InvalidStateTransitionException(
+          'Shipment was modified concurrently; please refresh and retry.',
+        );
       }
 
       await _db.shipmentDao.insertCheckpoint(
@@ -709,6 +711,7 @@ class DriftShipmentRepository implements ShipmentRepository {
       final updatedCount = await _db.shipmentDao.updateShipment(
         shipmentId,
         facilityId: row.facilityId,
+        expectedVersion: row.version,
         companion: ShipmentsTableCompanion(
           isDelayed: const Value(true),
           delayReason: Value(reason.trim()),
@@ -719,9 +722,9 @@ class DriftShipmentRepository implements ShipmentRepository {
         ),
       );
       if (updatedCount != 1) {
-        throw const DomainValidationException([
-          'Shipment could not be updated in your facility.',
-        ]);
+        throw const InvalidStateTransitionException(
+          'Shipment was modified concurrently; please refresh and retry.',
+        );
       }
 
       await _db.shipmentDao.insertCheckpoint(
@@ -847,6 +850,7 @@ class DriftShipmentRepository implements ShipmentRepository {
       final updatedCount = await _db.shipmentDao.updateShipment(
         shipmentId,
         facilityId: row.facilityId,
+        expectedVersion: row.version,
         companion: ShipmentsTableCompanion(
           stage: Value(ShipmentStage.arrived.name),
           actualArrivalDate: Value(effectiveArrival),
@@ -859,9 +863,9 @@ class DriftShipmentRepository implements ShipmentRepository {
         ),
       );
       if (updatedCount != 1) {
-        throw const DomainValidationException([
-          'Shipment could not be updated in your facility.',
-        ]);
+        throw const InvalidStateTransitionException(
+          'Shipment was modified concurrently; please refresh and retry.',
+        );
       }
 
       await _db.shipmentDao.insertCheckpoint(
@@ -1057,6 +1061,7 @@ class DriftShipmentRepository implements ShipmentRepository {
       final updatedCount = await _db.shipmentDao.updateVehicleArrival(
         existing.id,
         facilityId: actor.facilityId,
+        expectedVersion: existing.version,
         companion: VehicleArrivalsTableCompanion(
           verificationStartedAt: Value(nextStart),
           verificationCompletedAt: Value(nextCompleted),
@@ -1069,9 +1074,9 @@ class DriftShipmentRepository implements ShipmentRepository {
         ),
       );
       if (updatedCount != 1) {
-        throw const DomainValidationException([
-          'Vehicle arrival record could not be updated in your facility.',
-        ]);
+        throw const InvalidStateTransitionException(
+          'Vehicle arrival record was modified concurrently; please refresh and retry.',
+        );
       }
 
       await _db.masterDataDao.insertAuditEvent(

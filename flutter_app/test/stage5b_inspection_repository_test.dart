@@ -781,5 +781,70 @@ void main() {
         expect(partial.rejectedQuantity, equals(3));
       },
     );
+
+    test(
+      'DAO updateQuarantineDisposition rejects stale expectedVersion and preserves newer state',
+      () async {
+        final qc = userFor(UserRole.qualityInspector);
+        final warehouseOp = userFor(UserRole.warehouseOperator);
+
+        final seeded = await inspectionRepo.getInspectionById(
+          qc,
+          'INS-2026-0415',
+        );
+        expect(seeded, isNotNull);
+
+        await inspectionRepo.submitInspection(
+          actor: qc,
+          eventId: 'EVT-5B-QRN-STALE-INS',
+          inspectionId: seeded!.id,
+          receivedQuantity: 18,
+          acceptedQuantity: 15,
+          rejectedQuantity: 3,
+          packagingCondition: PackagingCondition.minorWear,
+          physicalDamageObserved: false,
+          specificationCompliant: true,
+          decision: InspectionDecision.partiallyAccepted,
+          rejectionReason: '3 housings had thread damage.',
+          checklist: passAll(seeded.checklist),
+          packingStandardCompliant: true,
+        );
+
+        final qList = await inspectionRepo.watchQuarantineRecords(qc).first;
+        expect(qList, hasLength(1));
+        final qrn = qList.single;
+        final staleVersion = qrn.version;
+
+        // Advance the record via a valid repository update (version 1 -> 2).
+        await inspectionRepo.assignQuarantineZoneAndDisposition(
+          actor: warehouseOp,
+          eventId: 'EVT-5B-QRN-CONCURRENT-OK',
+          quarantineId: qrn.id,
+          quarantineZoneCode: StorageLocations.quarantineZoneQ2,
+          dispositionStatus: 'Isolated',
+        );
+
+        // Stale DAO update with expectedVersion == 1 must affect 0 rows.
+        final updatedCount =
+            await db.inspectionDao.updateQuarantineDisposition(
+          id: qrn.id,
+          facilityId: warehouseOp.facilityId,
+          expectedVersion: staleVersion,
+          dispositionStatus: 'ReturnedToSupplier',
+          quarantineZoneCode: StorageLocations.quarantineZoneQ1,
+          nextVersion: staleVersion + 1,
+          syncStatus: SyncStatus.pendingUpdate.key,
+        );
+        expect(updatedCount, equals(0));
+
+        final afterRows = await inspectionRepo.watchQuarantineRecords(qc).first;
+        expect(afterRows.single.version, equals(staleVersion + 1));
+        expect(
+          afterRows.single.quarantineZoneCode,
+          equals(StorageLocations.quarantineZoneQ2),
+        );
+        expect(afterRows.single.dispositionStatus, equals('Isolated'));
+      },
+    );
   });
 }

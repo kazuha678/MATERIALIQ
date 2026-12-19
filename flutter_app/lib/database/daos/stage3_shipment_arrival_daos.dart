@@ -125,10 +125,14 @@ class ShipmentDao extends DatabaseAccessor<AppDatabase>
   Future<int> updateShipment(
     String id, {
     required String facilityId,
+    required int expectedVersion,
     required ShipmentsTableCompanion companion,
   }) {
     return (update(shipmentsTable)..where(
-      (t) => t.id.equals(id) & t.facilityId.equals(facilityId),
+      (t) =>
+          t.id.equals(id) &
+          t.facilityId.equals(facilityId) &
+          t.version.equals(expectedVersion),
     )).write(companion);
   }
 
@@ -175,10 +179,14 @@ class ShipmentDao extends DatabaseAccessor<AppDatabase>
   Future<int> updateVehicleArrival(
     String id, {
     required String facilityId,
+    required int expectedVersion,
     required VehicleArrivalsTableCompanion companion,
   }) {
     return (update(vehicleArrivalsTable)..where(
-      (t) => t.id.equals(id) & t.facilityId.equals(facilityId),
+      (t) =>
+          t.id.equals(id) &
+          t.facilityId.equals(facilityId) &
+          t.version.equals(expectedVersion),
     )).write(companion);
   }
 }

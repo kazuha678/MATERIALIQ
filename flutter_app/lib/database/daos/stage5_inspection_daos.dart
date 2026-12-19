@@ -146,13 +146,18 @@ class InspectionDao extends DatabaseAccessor<AppDatabase>
   Future<int> updateQuarantineDisposition({
     required String id,
     required String facilityId,
+    required int expectedVersion,
     required String dispositionStatus,
     required String quarantineZoneCode,
     required int nextVersion,
     required String syncStatus,
   }) {
-    return (update(quarantineRecordsTable)
-      ..where((t) => t.id.equals(id) & t.facilityId.equals(facilityId))).write(
+    return (update(quarantineRecordsTable)..where(
+      (t) =>
+          t.id.equals(id) &
+          t.facilityId.equals(facilityId) &
+          t.version.equals(expectedVersion),
+    )).write(
       QuarantineRecordsTableCompanion(
         dispositionStatus: Value(dispositionStatus),
         quarantineZoneCode: Value(quarantineZoneCode),
